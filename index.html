@@ -1,0 +1,746 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>商品利润测算平台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#14382c;font:16px/1.5 system-ui,sans-serif}header{background:#122e24;color:white;padding:28px max(4vw,18px)}h1,h2,p{margin:0}header p{color:#c2dbcc;margin-top:6px}main{padding:22px max(4vw,14px);max-width:1600px;margin:auto}section{background:white;border:1px solid #d6e4d9;border-radius:16px;padding:18px;margin-bottom:16px}h2{font-size:19px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}label{display:block;font-weight:600;font-size:14px}input,select,button{font:inherit;padding:7px;border:1px solid #9fb5a9;border-radius:7px;color:inherit;background:white}input{width:100%}button{cursor:pointer}.metric{background:#edf5ee;padding:12px;border-radius:9px}.metric strong{display:block;font-size:clamp(17px,2vw,25px)}.metric:first-child{background:#174434;color:white}.neg{color:#a72e27}.metric:first-child .neg{color:#ffb8ad}.scroll{overflow:auto;max-height:620px}table{border-collapse:collapse;min-width:1250px;width:100%;font-size:14px}td,th{text-align:right;padding:8px;border-bottom:1px solid #dce8df;white-space:nowrap}th{position:sticky;top:0;background:#e4efe7;z-index:1}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:210px}td input{width:82px}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.warn{color:#873b13;margin:8px 0;font-size:14px}details p{margin-top:9px}
+
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}nav button{background:#234b3b;color:#fff;border-color:#658879}nav button[aria-pressed=true]{background:#d9f0df;color:#122e24;border-color:#d9f0df;font-weight:700}#daily{width:100%;height:1050px;border:0;display:block}#daily[hidden]{display:none}.module-note{margin:0 0 12px;color:#486258}
+#head th[hidden],#rows td[hidden]{display:none} #head th:first-child:not([hidden]){min-width:105px} #head th:first-child:not([hidden])+th,#rows td:first-child+td:not(:has(input)){text-align:left}
+.mixed-cost-picker{margin-top:5px;text-align:left;white-space:normal}.mixed-cost-picker summary{cursor:pointer}.mixed-cost-picker select{max-width:230px}.mixed-cost-picker button{margin:4px 3px 0 0}.mixed-cost-picker input{width:65px}.mixed-cost-picker small{display:block}
+label[hidden]{display:none!important}
+</style>
+<header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="paid">投流专场测算</button></nav></header>
+<iframe id="daily" title="日常利润测算" hidden srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;日常利润测算&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#14382c;font:16px/1.5 system-ui,sans-serif}main{padding:22px max(4vw,14px);max-width:1700px;margin:auto}section{background:white;border:1px solid #d6e4d9;border-radius:16px;padding:18px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}label{font-size:14px;font-weight:600}label input,label select{display:block}select{max-width:min(390px,80vw);font:inherit;padding:6px}input,button{font:inherit;padding:6px;border:1px solid #a5baaf;border-radius:6px;background:white;color:inherit}button{cursor:pointer}input[type=number]{width:90px}.scroll{overflow:auto;max-height:650px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #dee8df}th{position:sticky;top:0;background:#e4efe7;z-index:1}td:first-child,th:first-child{text-align:left}td:nth-child(2) input{width:245px}td:first-child select{min-width:135px}.negative{color:#a72e27}.profit{font-weight:700}small{color:#486258}details{margin-top:14px}
+.combo-picker{margin:0;min-width:175px;max-width:340px;white-space:normal;text-align:left}.combo-picker summary{cursor:pointer}.combo-options{margin-top:8px}.combo-options select{width:100%;max-width:290px}.combo-options small{display:block}.combo-options button{margin-top:6px}.combo-options input[hidden]{display:none}&lt;/style&gt;
+&lt;main&gt;&lt;section&gt;&lt;h1&gt;日常利润测算&lt;/h1&gt;&lt;small&gt;按组合测算每套商品的毛利和扣费后利润率。金额单位为元。&lt;/small&gt;
+&lt;details open&gt;&lt;summary&gt;产品成本表&lt;/summary&gt;&lt;p&gt;&lt;small&gt;已按指定清单预载 44 款产品的成本。可直接选用产品，也可上传同结构的 .xlsx 更新成本目录。&lt;/small&gt;&lt;/p&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;label&gt;成本表文件&lt;input id=&quot;cost-file&quot; type=&quot;file&quot; accept=&quot;.xlsx&quot;&gt;&lt;/label&gt;&lt;label&gt;产品&lt;select id=&quot;product&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;数量&lt;input id=&quot;quantity&quot; type=&quot;number&quot; value=&quot;1&quot; min=&quot;1&quot; step=&quot;1&quot; required&gt;&lt;/label&gt;&lt;button id=&quot;component&quot; disabled&gt;加入组合&lt;/button&gt;&lt;button id=&quot;make-combo&quot; disabled&gt;生成测算行&lt;/button&gt;&lt;button id=&quot;clear-components&quot; disabled&gt;清空所选产品&lt;/button&gt;&lt;/div&gt;&lt;p id=&quot;import-status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;p id=&quot;components&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;/details&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;label&gt;搜索商品&lt;input id=&quot;search&quot; type=&quot;search&quot; placeholder=&quot;输入产品或组合名称&quot;&gt;&lt;/label&gt;&lt;label&gt;商品税率 %&lt;input id=&quot;tax&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;服务费税率 %&lt;input id=&quot;service&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;平台扣点率 %&lt;input id=&quot;rate&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;button id=&quot;add&quot;&gt;新增组合&lt;/button&gt;&lt;button id=&quot;reset&quot;&gt;清空组合并重置参数&lt;/button&gt;&lt;/div&gt;
+&lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;div class=&quot;scroll&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr id=&quot;head&quot;&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;body&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;details&gt;&lt;summary&gt;计算口径&lt;/summary&gt;&lt;p&gt;总成本 = 不含税产品成本 + 不含税物流成本。意面、南瓜粥和杂粮粥每套物流成本为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23，计算使用未四舍五入的数值。毛利额 = 不含税售价 − 总成本，毛利率 = 毛利额 ÷ 不含税售价。&lt;/p&gt;&lt;p&gt;达人实得佣金按原表口径，以含税售价乘以达人佣金率与老板投流费比之和。平台扣点金额以含税售价乘扣点率，再除以（1 + 服务费税率）。实际利润点 =（毛利额 − 达人实得佣金 − 平台扣点）÷ 不含税售价。&lt;/p&gt;&lt;/details&gt;&lt;/section&gt;&lt;/main&gt;
+&lt;script&gt;
+const key=&#x27;daily-product-margin-v3&#x27;;
+const defaults={rates:[13,6,2],rows:[]};
+let state;
+try{state=JSON.parse(localStorage.getItem(key))}catch{}
+state??=structuredClone(defaults);
+const by=id=&gt;document.getElementById(id);
+const rates=[&#x27;tax&#x27;,&#x27;service&#x27;,&#x27;rate&#x27;].map(by);
+const productNames=[&quot;手抓饼&quot;, &quot;鸡排&quot;, &quot;牛肉馅饼&quot;, &quot;意面&quot;, &quot;南瓜粥&quot;, &quot;鸡翅&quot;, &quot;鱼排&quot;, &quot;坚果馒头&quot;, &quot;奶酪饼100g&quot;, &quot;琵琶腿&quot;, &quot;鸡腿肉丁&quot;, &quot;春饼筋饼&quot;, &quot;小笼包&quot;, &quot;吊炉鸡蛋灌饼&quot;, &quot;鸡胸肉&quot;, &quot;肠仔包&quot;, &quot;饼饼酱&quot;, &quot;鸡爪&quot;, &quot;饺子&quot;, &quot;奥尔良鸡翅&quot;, &quot;披萨&quot;, &quot;酥脆伴翅&quot;, &quot;培根&quot;, &quot;虾滑&quot;, &quot;中秋礼盒&quot;, &quot;蛋挞&quot;, &quot;韭菜馅饼&quot;, &quot;杂粮粥&quot;, &quot;安格斯牛肉小笼包&quot;, &quot;经典意式番茄肉酱面&quot;];
+const columns=[&#x27;组合名称&#x27;,&#x27;售价（含税）&#x27;,&#x27;售价（不含税）&#x27;,&#x27;产品成本（不含税）&#x27;,&#x27;物流成本（不含税）&#x27;,&#x27;总成本（不含税）&#x27;,&#x27;毛利额（不含税）&#x27;,&#x27;毛利率（不含税）&#x27;,&#x27;达人佣金率&#x27;,&#x27;达人实得佣金（含税）&#x27;,&#x27;平台扣点（不含税）&#x27;,&#x27;实际利润点&#x27;];
+const roomTemperatureProducts=new Set([&#x27;意面&#x27;,&#x27;南瓜粥&#x27;,&#x27;杂粮粥&#x27;]);
+function shippingFor(name){return (roomTemperatureProducts.has(name)?7:16)/1.06+1.23}
+
+const money=new Intl.NumberFormat(&#x27;zh-CN&#x27;,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=value=&gt;money.format(value*100)+&#x27;%&#x27;;
+function calculate([,price,cost,,commission,ads],[tax,service,platform],shipping){
+ const exPrice=price/(1+tax/100);
+ const total=cost+shipping;
+ const gross=exPrice-total;
+ const creator=price*(commission+ads)/100;
+ const fee=price*platform/100/(1+service/100);
+ return [exPrice,total,gross,gross/exPrice,creator,fee,(gross-creator-fee)/exPrice];
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function el(tag,parent,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;parent.append(node);return node}
+el(&#x27;th&#x27;,by(&#x27;head&#x27;),&#x27;产品名称&#x27;);
+columns.forEach(title=&gt;el(&#x27;th&#x27;,by(&#x27;head&#x27;),title));
+let views=[];
+function comboPicker(cell,row,index,fields){
+ const panel=el(&#x27;details&#x27;,cell);
+ panel.className=&#x27;combo-picker&#x27;;
+ const title=el(&#x27;summary&#x27;,panel,row[0]||&#x27;选择组合&#x27;);
+ const form=el(&#x27;div&#x27;,panel);
+ form.className=&#x27;combo-options&#x27;;
+ const countLabel=el(&#x27;label&#x27;,form,&#x27;组合品数&#x27;);
+ const count=el(&#x27;select&#x27;,countLabel);
+ [&#x27;单品组合&#x27;,&#x27;双品组合&#x27;,&#x27;三品组合&#x27;,&#x27;四品及以上&#x27;].forEach((name,i)=&gt;count.add(new Option(name,i+1)));
+ const more=el(&#x27;input&#x27;,countLabel);
+ Object.assign(more,{type:&#x27;number&#x27;,min:4,max:100,step:1,value:4});
+ more.setAttribute(&#x27;aria-label&#x27;,&#x27;组合品数，四品及以上&#x27;);
+ const slots=el(&#x27;div&#x27;,form);
+ const feedback=el(&#x27;small&#x27;,form);
+ feedback.setAttribute(&#x27;role&#x27;,&#x27;status&#x27;);
+ const apply=el(&#x27;button&#x27;,form,&#x27;应用组合&#x27;);
+ const draft=(row[7]??[]).map(item=&gt;({...item}));
+ const startingCount=draft.length||1;
+ count.value=String(Math.min(startingCount,4));
+ more.value=Math.max(startingCount,4);
+ let choosers=[];
+ function paint(){
+  more.hidden=count.value!==&#x27;4&#x27;;
+  slots.replaceChildren();
+  feedback.textContent=&#x27;&#x27;;
+  const size=more.hidden?Number(count.value):Number(more.value);
+  if(!Number.isInteger(size)||size&lt;1||size&gt;100||(!more.hidden&amp;&amp;size&lt;4)){
+   feedback.textContent=&#x27;请输入 4 至 100 之间的整数。&#x27;;
+   apply.disabled=true;return;
+  }
+  apply.disabled=!catalog?.products.length;
+  if(apply.disabled)feedback.textContent=&#x27;请先导入产品成本。&#x27;;
+  choosers=Array.from({length:size},(_,i)=&gt;{
+   const line=el(&#x27;div&#x27;,slots);
+   const product=el(&#x27;select&#x27;,line);
+   product.setAttribute(&#x27;aria-label&#x27;,&#x27;组合第 &#x27;+(index+1)+&#x27; 行，产品 &#x27;+(i+1));
+   product.add(new Option(&#x27;选择第 &#x27;+(i+1)+&#x27; 个产品&#x27;,&#x27;&#x27;));
+   const products=catalog?.products??[];
+   products.forEach((item,j)=&gt;product.add(new Option(item.name+&#x27; · ¥&#x27;+money.format(item.cost)+&#x27;（第 &#x27;+item.line+&#x27; 行）&#x27;,j)));
+   const selected=products.findIndex(item=&gt;item.name===draft[i]?.name&amp;&amp;item.line===draft[i]?.line);
+   if(selected&gt;=0)product.value=selected;
+   const qty=el(&#x27;input&#x27;,line);
+   Object.assign(qty,{type:&#x27;number&#x27;,min:1,step:1,required:true,value:draft[i]?.qty??1});
+   qty.setAttribute(&#x27;aria-label&#x27;,&#x27;产品 &#x27;+(i+1)+&#x27; 数量&#x27;);
+   function update(){
+    const item=product.value===&#x27;&#x27;?null:products[Number(product.value)];
+    draft[i]=item?{...item,qty:Number(qty.value)}:null;
+   }
+   product.onchange=update;
+   qty.oninput=update;
+   return {product,qty};
+  });
+ }
+ count.onchange=paint;
+ more.oninput=paint;
+ apply.onclick=()=&gt;{
+  if(choosers.some(({product,qty})=&gt;product.value===&#x27;&#x27;||!qty.validity.valid)){
+   feedback.textContent=&#x27;请选齐产品，并填写每项的正整数数量。&#x27;;return;
+  }
+  row[7]=choosers.map(({product,qty})=&gt;({...catalog.products[Number(product.value)],qty:Number(qty.value)}));
+  row[0]=row[7].map(item=&gt;item.name+&#x27; × &#x27;+item.qty).join(&#x27; + &#x27;);
+  row[2]=Number(row[7].reduce((sum,item)=&gt;sum+item.cost*item.qty,0).toFixed(10));
+  title.textContent=row[0];
+  fields[0].value=row[0];
+  fields[2].value=row[2];
+  panel.open=false;
+  save();refresh();
+ };
+ paint();
+ return panel;
+}
+
+function draw(){
+ rates.forEach((input,i)=&gt;input.value=state.rates[i]);
+ by(&#x27;body&#x27;).replaceChildren();
+ views=state.rows.map((row,index)=&gt;{
+  const tr=el(&#x27;tr&#x27;,by(&#x27;body&#x27;));
+  const productName=el(&#x27;select&#x27;,el(&#x27;td&#x27;,tr));
+  productName.setAttribute(&#x27;aria-label&#x27;,&#x27;产品名称，第 &#x27;+(index+1)+&#x27; 行&#x27;);
+  productName.add(new Option(&#x27;选择产品名称&#x27;,&#x27;&#x27;));
+  productNames.forEach(name=&gt;productName.add(new Option(name,name)));
+  productName.value=row[6]??&#x27;&#x27;;
+  productName.onchange=()=&gt;{row[6]=productName.value;save();refresh()};
+  const fields=[],outputs=[];
+  let picker;
+  columns.forEach((title,col)=&gt;{
+   const cell=el(&#x27;td&#x27;,tr);
+   if(![0,1,3,4,8].includes(col)){outputs.push(cell);return}
+   if(col===0){
+    const name=el(&#x27;input&#x27;,cell);
+    name.type=&#x27;hidden&#x27;;name.value=row[0]??&#x27;&#x27;;fields.push(name);
+    picker=comboPicker(cell,row,index,fields);
+    return;
+   }
+   const field=el(&#x27;input&#x27;,cell);
+   if(col===8){field.setAttribute(&#x27;aria-describedby&#x27;,&#x27;commission-unit-&#x27;+index);const unit=el(&#x27;span&#x27;,cell,&#x27; %&#x27;);unit.id=&#x27;commission-unit-&#x27;+index;}
+   field.setAttribute(&#x27;aria-label&#x27;,title+&#x27;，第 &#x27;+(index+1)+&#x27; 行&#x27;);
+   field.type=col===0?&#x27;text&#x27;:&#x27;number&#x27;;
+   if(col!==0){field.step=&#x27;any&#x27;;field.min=col===1?0.000001:0;field.required=true;if(col&gt;=8)field.max=100}
+   const i=fields.length;
+   if(col===4){field.readOnly=true;}
+   else field.value=row[i];
+   fields.push(field);
+   field.oninput=()=&gt;{row[i]=field.value;save();refresh()};
+  });
+  outputs.at(-1).className=&#x27;profit&#x27;;
+  return {tr,fields,outputs,row,productName,picker};
+ });
+ refresh();
+}
+function refresh(){
+ const query=by(&#x27;search&#x27;).value.trim().toLowerCase();
+ let visible=0;
+ views.forEach(({tr,fields,outputs,row,productName})=&gt;{
+  tr.hidden=![productName.value,fields[0].value].some(name=&gt;name.toLowerCase().includes(query));
+  if(!tr.hidden)visible++;
+  const shipping=shippingFor(productName.value);
+  fields[3].value=shipping.toFixed(2);
+  const valid=[...rates,...fields].every(input=&gt;input.validity.valid&amp;&amp;(input.type===&#x27;hidden&#x27;||input.value!==&#x27;&#x27;));
+  const values=valid?calculate([...fields.map(x=&gt;Number(x.value)),Number(row[5])],rates.map(x=&gt;Number(x.value)),shipping):[];
+  outputs.forEach((cell,i)=&gt;{const v=values[i];cell.textContent=Number.isFinite(v)?([3,6].includes(i)?pct(v):money.format(v)):&#x27;—&#x27;;cell.classList.toggle(&#x27;negative&#x27;,v&lt;0)});
+ });
+ by(&#x27;status&#x27;).textContent=visible?visible+&#x27; 个组合&#x27;:&#x27;&#x27;;
+}
+rates.forEach((input,i)=&gt;{input.required=true;input.oninput=()=&gt;{state.rates[i]=input.value;save();refresh()}});
+by(&#x27;search&#x27;).oninput=refresh;
+by(&#x27;add&#x27;).onclick=()=&gt;{state.rows.push([&#x27;&#x27;,&#x27;&#x27;,0,0,0,0]);by(&#x27;search&#x27;).value=&#x27;&#x27;;save();draw();const picker=views.at(-1).picker;picker.open=true;picker.querySelector(&#x27;select&#x27;).focus()};
+by(&#x27;reset&#x27;).onclick=()=&gt;{state=structuredClone(defaults);by(&#x27;search&#x27;).value=&#x27;&#x27;;save();draw()};
+async function openXlsx(file){
+ const decoder=new TextDecoder();
+ async function view(offset,size){return new DataView(await file.slice(offset,offset+size).arrayBuffer())}
+ const tailSize=Math.min(file.size,65557);
+ const tail=await view(file.size-tailSize,tailSize);
+ let end=tail.byteLength-22;
+ while(end&gt;=0&amp;&amp;(tail.getUint32(end,true)!==0x06054b50||end+22+tail.getUint16(end+20,true)!==tail.byteLength))end--;
+ if(end&lt;0)throw Error(&#x27;文件不是有效的 .xlsx 工作簿&#x27;);
+ const size=tail.getUint32(end+12,true),start=tail.getUint32(end+16,true);
+ if(size&gt;16*1024*1024||start+size&gt;file.size)throw Error(&#x27;工作簿目录过大或格式不受支持&#x27;);
+ const directory=await view(start,size);
+ const entries=new Map();
+ for(let p=0;p&lt;directory.byteLength;){
+  if(directory.getUint32(p,true)!==0x02014b50)throw Error(&#x27;无法读取工作簿目录&#x27;);
+  const nameSize=directory.getUint16(p+28,true);
+  const name=decoder.decode(new Uint8Array(directory.buffer,p+46,nameSize));
+  entries.set(name,{method:directory.getUint16(p+10,true),compressed:directory.getUint32(p+20,true),expanded:directory.getUint32(p+24,true),offset:directory.getUint32(p+42,true)});
+  p+=46+nameSize+directory.getUint16(p+30,true)+directory.getUint16(p+32,true);
+ }
+ return async name=&gt;{
+  const entry=entries.get(name);if(!entry)return null;
+  if(entry.expanded&gt;32*1024*1024)throw Error(&#x27;成本表数据过大&#x27;);
+  const local=await view(entry.offset,30);
+  if(local.getUint32(0,true)!==0x04034b50)throw Error(&#x27;无法读取工作簿内容&#x27;);
+  const offset=entry.offset+30+local.getUint16(26,true)+local.getUint16(28,true);
+  const blob=file.slice(offset,offset+entry.compressed);
+  let xml;
+  if(entry.method===0)xml=await blob.text();
+  else if(entry.method===8)xml=await new Response(blob.stream().pipeThrough(new DecompressionStream(&#x27;deflate-raw&#x27;))).text();
+  else throw Error(&#x27;工作簿压缩格式不受支持&#x27;);
+  const doc=new DOMParser().parseFromString(xml,&#x27;application/xml&#x27;);
+  if(doc.querySelector(&#x27;parsererror&#x27;))throw Error(&#x27;工作簿 XML 无法解析&#x27;);
+  return doc;
+ };
+}
+const elements=(node,name)=&gt;[...node.getElementsByTagNameNS(&#x27;*&#x27;,name)];
+const textParts=node=&gt;elements(node,&#x27;t&#x27;).map(part=&gt;part.textContent).join(&#x27;&#x27;);
+async function readCosts(file){
+ const read=await openXlsx(file);
+ const [book,links,strings]=await Promise.all([&#x27;xl/workbook.xml&#x27;,&#x27;xl/_rels/workbook.xml.rels&#x27;,&#x27;xl/sharedStrings.xml&#x27;].map(read));
+ if(!book||!links)throw Error(&#x27;缺少工作簿信息&#x27;);
+ const sheets=elements(book,&#x27;sheet&#x27;);
+ const named=sheets.find(sheet=&gt;sheet.getAttribute(&#x27;name&#x27;).toLowerCase()===&#x27;sheet2&#x27;);
+ const candidates=named?[named]:sheets;
+ const shared=strings?elements(strings,&#x27;si&#x27;).map(textParts):[];
+ for(const sheet of candidates){
+  const id=[...sheet.attributes].find(attr=&gt;attr.localName===&#x27;id&#x27;)?.value;
+  const target=elements(links,&#x27;Relationship&#x27;).find(link=&gt;link.getAttribute(&#x27;Id&#x27;)===id)?.getAttribute(&#x27;Target&#x27;);
+  if(!target)continue;
+  const path=new URL(target,&#x27;https://xlsx.invalid/xl/workbook.xml&#x27;).pathname.slice(1);
+  const doc=await read(path);if(!doc)continue;
+  const value=cell=&gt;{
+   if(!cell)return &#x27;&#x27;;
+   const raw=elements(cell,&#x27;v&#x27;)[0]?.textContent??&#x27;&#x27;;
+   if(cell.getAttribute(&#x27;t&#x27;)===&#x27;s&#x27;)return shared[Number(raw)]??&#x27;&#x27;;
+   if(cell.getAttribute(&#x27;t&#x27;)===&#x27;inlineStr&#x27;)return textParts(cell);
+   return raw;
+  };
+  const rows=elements(doc,&#x27;row&#x27;).map(row=&gt;({
+   line:row.getAttribute(&#x27;r&#x27;),
+   cells:Object.fromEntries(elements(row,&#x27;c&#x27;).map(cell=&gt;[cell.getAttribute(&#x27;r&#x27;).replace(/\d+$/,&#x27;&#x27;),value(cell)]))
+  }));
+  const header=rows.findIndex(({cells})=&gt;cells.A?.includes(&#x27;产品名称&#x27;)&amp;&amp;cells.E?.includes(&#x27;不含税成本&#x27;));
+  if(header&lt;0)continue;
+  const products=[];let skipped=0;
+  for(const {line,cells} of rows.slice(header+1)){
+   const name=cells.A?.trim();if(!name)continue;
+   const raw=cells.E?.trim();const cost=Number(raw);
+   if(!raw||!Number.isFinite(cost)||cost&lt;0){skipped++;continue}
+   products.push({line,name,cost});
+  }
+  if(!products.length)throw Error(&#x27;未找到有效的不含税成本。若 E 列为公式，请在 Excel 中计算并保存后重试。&#x27;);
+  return {sheet:sheet.getAttribute(&#x27;name&#x27;),products,skipped};
+ }
+ throw Error(&#x27;未找到符合模板的工作表。A 列应为产品名称，E 列应为不含税成本。&#x27;);
+}
+const catalogKey=&#x27;daily-cost-catalog-v3&#x27;;
+const builtInCatalog={&quot;sheet&quot;: &quot;Sheet2&quot;, &quot;products&quot;: [{&quot;line&quot;: &quot;16&quot;, &quot;name&quot;: &quot;橄榄油香煎鸡排500g&quot;, &quot;cost&quot;: 10.04, &quot;sourceName&quot;: &quot;橄榄油香煎鸡排500g&quot;}, {&quot;line&quot;: &quot;38&quot;, &quot;name&quot;: &quot;新奥尔良香煎鸡排500g&quot;, &quot;cost&quot;: 10.13, &quot;sourceName&quot;: &quot;新奥尔良鸡排500g&quot;}, {&quot;line&quot;: &quot;14&quot;, &quot;name&quot;: &quot;橄榄油香煎鸡排100g&quot;, &quot;cost&quot;: 2.1, &quot;sourceName&quot;: &quot;橄榄油香煎鸡排100g&quot;}, {&quot;line&quot;: &quot;39&quot;, &quot;name&quot;: &quot;新奥尔良香煎鸡排100g&quot;, &quot;cost&quot;: 2.11, &quot;sourceName&quot;: &quot;新奥尔良鸡排100g&quot;}, {&quot;line&quot;: &quot;68&quot;, &quot;name&quot;: &quot;120秒卷边比萨（香肠派对）&quot;, &quot;cost&quot;: 4.07, &quot;sourceName&quot;: &quot;香肠披萨100g&quot;}, {&quot;line&quot;: &quot;73&quot;, &quot;name&quot;: &quot;120秒卷边比萨（榴莲三兄弟）85g&quot;, &quot;cost&quot;: 5.04424778761062, &quot;sourceName&quot;: &quot;榴莲披萨85g&quot;}, {&quot;line&quot;: &quot;76&quot;, &quot;name&quot;: &quot;酥脆伴翅250g&quot;, &quot;cost&quot;: 5.2, &quot;sourceName&quot;: &quot;酥脆伴翅250g&quot;}, {&quot;line&quot;: &quot;77&quot;, &quot;name&quot;: &quot;小黄象特级原切培根60g&quot;, &quot;cost&quot;: 3.2743362831858414, &quot;sourceName&quot;: &quot;小黄象特级原切培根60g&quot;}, {&quot;line&quot;: &quot;24&quot;, &quot;name&quot;: &quot;甄选番茄烩肉酱意面267g&quot;, &quot;cost&quot;: 5.08, &quot;sourceName&quot;: &quot;番茄意面袋装267g&quot;}, {&quot;line&quot;: &quot;47&quot;, &quot;name&quot;: &quot;安格斯牛肉黑椒意面266.5g&quot;, &quot;cost&quot;: 5.56, &quot;sourceName&quot;: &quot;黑椒牛肉意面袋装267g&quot;}, {&quot;line&quot;: &quot;26&quot;, &quot;name&quot;: &quot;小黄象原制奶酪饼100g&quot;, &quot;cost&quot;: 4.07, &quot;sourceName&quot;: &quot;原制奶酪饼100g&quot;}, {&quot;line&quot;: &quot;27&quot;, &quot;name&quot;: &quot;小黄象芋泥奶酪饼105g&quot;, &quot;cost&quot;: 4.03, &quot;sourceName&quot;: &quot;芋泥奶酪饼105g&quot;}, {&quot;line&quot;: &quot;2&quot;, &quot;name&quot;: &quot;黄油手抓饼1000g&quot;, &quot;cost&quot;: 9.42, &quot;sourceName&quot;: &quot;黄油手抓饼1000g&quot;}, {&quot;line&quot;: &quot;3&quot;, &quot;name&quot;: &quot;黄油葱油饼500g&quot;, &quot;cost&quot;: 5.13, &quot;sourceName&quot;: &quot;黄油葱油饼500g&quot;}, {&quot;line&quot;: &quot;33&quot;, &quot;name&quot;: &quot;黑猪肉小笼包200g&quot;, &quot;cost&quot;: 4.97, &quot;sourceName&quot;: &quot;黑猪肉小笼包200g&quot;}, {&quot;line&quot;: &quot;53&quot;, &quot;name&quot;: &quot;新奥尔良风味鸡翅中250g&quot;, &quot;cost&quot;: 14.23, &quot;sourceName&quot;: &quot;新奥尔良风味鸡翅中250g&quot;}, {&quot;line&quot;: &quot;54&quot;, &quot;name&quot;: &quot;新奥尔良风味鸡翅根350g&quot;, &quot;cost&quot;: 8.73, &quot;sourceName&quot;: &quot;新奥尔良风味鸡翅根350g&quot;}, {&quot;line&quot;: &quot;18&quot;, &quot;name&quot;: &quot;鸡翅中260g&quot;, &quot;cost&quot;: 11.61, &quot;sourceName&quot;: &quot;鸡翅中260g&quot;}, {&quot;line&quot;: &quot;17&quot;, &quot;name&quot;: &quot;鸡翅根270g&quot;, &quot;cost&quot;: 5.04, &quot;sourceName&quot;: &quot;鸡翅根270g&quot;}, {&quot;line&quot;: &quot;41&quot;, &quot;name&quot;: &quot;鸡胸肉240g&quot;, &quot;cost&quot;: 3.35, &quot;sourceName&quot;: &quot;鸡胸肉240g&quot;}, {&quot;line&quot;: &quot;31&quot;, &quot;name&quot;: &quot;鸡腿肉丁400g&quot;, &quot;cost&quot;: 6.88, &quot;sourceName&quot;: &quot;鸡腿肉丁400g&quot;}, {&quot;line&quot;: &quot;40&quot;, &quot;name&quot;: &quot;吊炉风味鸡蛋灌饼皮300g&quot;, &quot;cost&quot;: 2.83, &quot;sourceName&quot;: &quot;吊炉鸡蛋灌饼300g&quot;}, {&quot;line&quot;: &quot;23&quot;, &quot;name&quot;: &quot;鲜香甜面酱60g&quot;, &quot;cost&quot;: 1.32, &quot;sourceName&quot;: &quot;饼饼酱60g&quot;}, {&quot;line&quot;: &quot;30&quot;, &quot;name&quot;: &quot;琵琶腿500g&quot;, &quot;cost&quot;: 8.62, &quot;sourceName&quot;: &quot;琵琶腿500g&quot;}, {&quot;line&quot;: &quot;57&quot;, &quot;name&quot;: &quot;黑青稞黄油手抓饼400g&quot;, &quot;cost&quot;: 5.13, &quot;sourceName&quot;: &quot;黑青稞黄油手抓饼（国际版）400g&quot;}, {&quot;line&quot;: &quot;19&quot;, &quot;name&quot;: &quot;黄油手抓饼400g&quot;, &quot;cost&quot;: 4.34, &quot;sourceName&quot;: &quot;黄油手抓饼400g&quot;}, {&quot;line&quot;: &quot;32&quot;, &quot;name&quot;: &quot;小黄象春饼200g&quot;, &quot;cost&quot;: 3.82, &quot;sourceName&quot;: &quot;有机春饼200g&quot;}, {&quot;line&quot;: &quot;67&quot;, &quot;name&quot;: &quot;筋饼120g（8片)&quot;, &quot;cost&quot;: 2.81, &quot;sourceName&quot;: &quot;有机筋饼120g&quot;}, {&quot;line&quot;: &quot;22&quot;, &quot;name&quot;: &quot;坚果馒头240g&quot;, &quot;cost&quot;: 3.21, &quot;sourceName&quot;: &quot;每日坚果馒头240g&quot;}, {&quot;line&quot;: &quot;49&quot;, &quot;name&quot;: &quot;迷你肠仔包100g&quot;, &quot;cost&quot;: 3.63, &quot;sourceName&quot;: &quot;肠仔包100g&quot;}, {&quot;line&quot;: &quot;21&quot;, &quot;name&quot;: &quot;橄榄油香煎鱼排500g&quot;, &quot;cost&quot;: 17.7, &quot;sourceName&quot;: &quot;香煎鱼排500g&quot;}, {&quot;line&quot;: &quot;44&quot;, &quot;name&quot;: &quot;韭菜鸡蛋虾仁三鲜馅饼320g&quot;, &quot;cost&quot;: 6.194690265486726, &quot;sourceName&quot;: &quot;韭菜鸡蛋虾仁馅饼320g&quot;}, {&quot;line&quot;: &quot;15&quot;, &quot;name&quot;: &quot;安格斯牛肉馅饼320克&quot;, &quot;cost&quot;: 8.495575221238939, &quot;sourceName&quot;: &quot;牛肉馅饼320g&quot;}, {&quot;line&quot;: &quot;4&quot;, &quot;name&quot;: &quot;南瓜粥360g&quot;, &quot;cost&quot;: 11.68, &quot;sourceName&quot;: &quot;贝贝南瓜燕麦粥360g&quot;}, {&quot;line&quot;: &quot;99&quot;, &quot;name&quot;: &quot;小黄象有机盐田虾滑100g&quot;, &quot;cost&quot;: 6.274336283185841, &quot;sourceName&quot;: &quot;小黄象有机盐田虾滑100g&quot;}, {&quot;line&quot;: &quot;69&quot;, &quot;name&quot;: &quot;长长肠70g&quot;, &quot;cost&quot;: 1.56, &quot;sourceName&quot;: &quot;长长肠70g&quot;}, {&quot;line&quot;: &quot;103&quot;, &quot;name&quot;: &quot;小黄象咔嚓轻脆南瓜蛋挞160g&quot;, &quot;cost&quot;: 5.376991150442478, &quot;sourceName&quot;: &quot;小黄象咔嚓轻脆南瓜蛋挞160g&quot;}, {&quot;line&quot;: &quot;102&quot;, &quot;name&quot;: &quot;小黄象金秋蛋挞礼盒&quot;, &quot;cost&quot;: 13.72, &quot;sourceName&quot;: &quot;小黄象金秋蛋挞礼盒350g&quot;}, {&quot;line&quot;: &quot;81&quot;, &quot;name&quot;: &quot;小黄象凤梨多维电解质粉固体饮料100g&quot;, &quot;cost&quot;: 8.637168141592921, &quot;sourceName&quot;: &quot;凤梨多维电解质粉固体饮料100g&quot;}, {&quot;line&quot;: &quot;101&quot;, &quot;name&quot;: &quot;小黄象经典意式风味番茄肉酱面&quot;, &quot;cost&quot;: 4.601769911504426, &quot;sourceName&quot;: &quot;小黄象经典意式风味番茄肉酱面330g&quot;}, {&quot;line&quot;: &quot;105&quot;, &quot;name&quot;: &quot;杂粮粥58g&quot;, &quot;cost&quot;: 1.3274336283185841, &quot;sourceName&quot;: &quot;杂粮粥58g&quot;}, {&quot;line&quot;: &quot;107&quot;, &quot;name&quot;: &quot;小黄象快煮杂粮粥料（五黄山药）290g&quot;, &quot;cost&quot;: 3.6283185840707963, &quot;sourceName&quot;: &quot;杂粮粥290g&quot;}, {&quot;line&quot;: &quot;106&quot;, &quot;name&quot;: &quot;小黄象安格斯牛肉小笼包200g&quot;, &quot;cost&quot;: 6.061946902654867, &quot;sourceName&quot;: &quot;安格斯牛肉小笼包&quot;}, {&quot;line&quot;: &quot;11&quot;, &quot;name&quot;: &quot;干意面100g&quot;, &quot;cost&quot;: 0.79, &quot;sourceName&quot;: &quot;干意面100g&quot;}], &quot;skipped&quot;: 0};
+let catalog;
+try{catalog=JSON.parse(localStorage.getItem(catalogKey))}catch{}
+catalog??=builtInCatalog;
+const porridge58g=builtInCatalog.products.find(item=&gt;item.line===&#x27;105&#x27;);
+if(!catalog.products.some(item=&gt;item.name===&#x27;杂粮粥58g&#x27;))catalog.products.push(porridge58g);
+const driedPasta=builtInCatalog.products.find(item=&gt;item.line===&#x27;11&#x27;);
+if(!catalog.products.some(item=&gt;item.name===driedPasta.name))catalog.products.push(driedPasta);
+function displayCatalog(){
+ const select=by(&#x27;product&#x27;);
+ select.replaceChildren(new Option(&#x27;选择产品&#x27;,&#x27;&#x27;));
+ catalog?.products.forEach((item,index)=&gt;select.add(new Option(item.name+&#x27; · ¥&#x27;+money.format(item.cost)+&#x27;（第 &#x27;+item.line+&#x27; 行）&#x27;,index)));
+ by(&#x27;component&#x27;).disabled=!catalog?.products.length;
+}
+by(&#x27;cost-file&#x27;).onchange=async event=&gt;{
+ const file=event.target.files[0];if(!file)return;
+ event.target.disabled=true;
+ by(&#x27;import-status&#x27;).textContent=&#x27;正在读取成本表…&#x27;;
+ try{
+  catalog=await readCosts(file);
+  let saved=true;
+  try{localStorage.setItem(catalogKey,JSON.stringify(catalog))}catch{saved=false}
+  displayCatalog();
+  draw();
+  by(&#x27;import-status&#x27;).textContent=&#x27;已从 &#x27;+catalog.sheet+&#x27; 导入 &#x27;+catalog.products.length+&#x27; 条产品成本&#x27;+(catalog.skipped?&#x27;，跳过 &#x27;+catalog.skipped+&#x27; 条无有效成本的记录&#x27;:&#x27;&#x27;)+(saved?&#x27;。&#x27;:&#x27;。当前浏览器仅能在本次打开期间保留。&#x27;);
+ }catch(error){by(&#x27;import-status&#x27;).textContent=&#x27;导入失败。&#x27;+error.message}
+ finally{event.target.disabled=false;event.target.value=&#x27;&#x27;}
+};
+let components=[];
+by(&#x27;component&#x27;).onclick=()=&gt;{
+ const select=by(&#x27;product&#x27;),qty=by(&#x27;quantity&#x27;);
+ if(select.value===&#x27;&#x27;||!qty.reportValidity())return;
+ const item=catalog.products[Number(select.value)];
+ components.push({...item,qty:Number(qty.value)});
+ by(&#x27;components&#x27;).textContent=components.map(p=&gt;p.name+&#x27; × &#x27;+p.qty).join(&#x27; + &#x27;)+&#x27; = ¥&#x27;+money.format(componentCost());
+ by(&#x27;make-combo&#x27;).disabled=false;
+ by(&#x27;clear-components&#x27;).disabled=false;
+};
+function componentCost(){return components.reduce((sum,p)=&gt;sum+p.cost*p.qty,0)}
+function clearComponents(){
+ components=[];by(&#x27;components&#x27;).textContent=&#x27;&#x27;;by(&#x27;make-combo&#x27;).disabled=true;by(&#x27;clear-components&#x27;).disabled=true;
+}
+by(&#x27;clear-components&#x27;).onclick=clearComponents;
+by(&#x27;make-combo&#x27;).onclick=()=&gt;{
+ state.rows.push([components.map(p=&gt;p.name+&#x27; × &#x27;+p.qty).join(&#x27; + &#x27;),&#x27;&#x27;,Number(componentCost().toFixed(10)),0,0,0,&#x27;&#x27;,components.map(item=&gt;({...item}))]);
+ by(&#x27;search&#x27;).value=&#x27;&#x27;;save();draw();views.at(-1).fields[1].focus();clearComponents();
+};
+displayCatalog();
+draw();
+if(catalog)by(&#x27;import-status&#x27;).textContent=&#x27;已载入 &#x27;+catalog.sheet+&#x27; 的 &#x27;+catalog.products.length+&#x27; 条产品成本&#x27;+(catalog.skipped?&#x27;，另有 &#x27;+catalog.skipped+&#x27; 条缺少有效成本&#x27;:&#x27;&#x27;)+&#x27;。&#x27;;
+&lt;/script&gt;&lt;/html&gt;
+"></iframe><main id="live"><p id="module-note" class="module-note"></p><section id="live-parameters"><h2>整场测算参数</h2><div class="grid" id="parameters"></div></section>
+<section id="live-summary"><h2>整场利润概览</h2><div class="grid" id="summary"></div><p class="warn" id="warnings" role="status"></p></section>
+<section><h2>SPU 与 SKU 明细</h2><div class="bar"><label>筛选 SPU <select id="filter"></select></label><button id="copy-dedicated" hidden>复制专场产品数据</button><button id="reset">恢复原表参数</button></div><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><details><summary>测算口径与来源</summary><p>整场去退销售额 = GMV ×（1 − 24 小时退款率）。</p><p id="paid-budget-method">投流预算 = GMV ×（1 − 1 小时退款率）÷ 综合 ROI。投流费按 SKU 占整场去退销售额的比例分摊。</p><p>SKU 去退销售额 = 整场去退销售额 × SPU 占比 × SKU 占比。去退销售额和售价除以 1 + 商品税率后，计算毛利率及总毛利。</p><p>佣金、平台扣点和样品等费用以 SKU 含税去退销售额计提。以上费用统一除以 1 + 服务费税率。整场总利润为 SKU 运营利润合计减去坑位费和差旅费。</p><p>产品成本为原表 Q 列引用 Sheet2 后的每套不含税成本，投流专场首次载入时复制专场产品数据，可在本模块独立调整。专场和混场按产品类别计算：意面、南瓜粥和杂粮粥为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23。占比按原值计算，可在界面调整。</p></details></section></main>
+<script id="source" type="application/json">{"groups": {"2": ["鸡排", 0.3], "12": ["披萨", 0.0668], "16": ["虾滑", 0.0832], "19": ["意面", 0.0758], "23": ["手抓饼", 0.1554], "26": ["伴翅", 0.0087], "28": ["奶酪饼", 0.083], "32": ["小笼包", 0.015], "35": ["奥尔良鸡翅", 0.0172], "38": ["鸡翅", 0.0188], "41": ["鸡蛋灌饼", 0.0083], "42": ["蛋挞", 0.0122], "45": ["韭菜三鲜馅饼*4袋", 0.011], "46": ["冷冻面", 0.015], "51": ["肠仔包", 0.0156], "53": ["鱼排", 0.0205], "56": ["粥", 0.005], "58": ["牛肉馅饼", 0.0256], "61": ["琵琶腿", 0.0052], "63": ["鸡腿肉丁", 0.0105], "65": ["青稞饼", 0.0027], "66": ["坚果馒头", 0.0046], "69": ["葱油饼*4+赠香肠披萨1袋", 0.01], "70": ["琵琶腿*2+鸡翅根*2+培根*1", 0.003], "73": ["两袋鸡排+一袋鱼排+鸡翅根一袋", 0.0062], "74": ["南瓜粥*1", 0.0052], "76": ["350g蛋挞礼盒*1", 0.0012], "79": ["培根*6袋", 0.005], "80": ["凤梨多维电解质粉固体饮料100g*2盒", 0.0012]}, "rows": [[2, "2", "2袋原味500g鸡排+2片100g原味", 69.9, 0.1121, 24.279999999999998, 13.494150943396226, 0.15], [3, "2", "2袋奥尔良500g鸡排+2片100g原味", 69.9, 0.091, 24.46, 13.494150943396226, 0.15], [4, "2", "1袋原味500g鸡排+1袋奥尔良+2片100g原味", 69.9, 0.0564, 24.37, 13.494150943396226, 0.15], [5, "2", "3袋原味500g鸡排+鸡腿肉丁*1", 89.9, 0.0543, 37.0, 16.324339622641507, 0.15], [6, "2", "3袋奥尔良500g鸡排+鸡腿肉丁*1", 89.9, 0.1061, 37.27, 16.324339622641507, 0.15], [7, "2", "2袋原味+1袋奥尔良+鸡腿肉丁*1", 89.9, 0.0225, 37.09, 16.324339622641507, 0.15], [8, "2", "2袋奥尔良+1袋原味+鸡腿肉丁*1", 89.9, 0.0298, 37.18, 16.324339622641507, 0.15], [9, "2", "4袋原味+鸡排1片+58g粥1袋", 109.9, 0.1511, 43.39, 17.267735849056603, 0.15], [10, "2", "4袋奥尔良+鸡排1片+58g粥1袋", 109.9, 0.0681, 43.75000000000001, 17.267735849056603, 0.15], [11, "2", "2袋原味+2袋奥尔良+1片+58g粥1袋", 109.9, 0.3086, 43.76743362831859, 17.267735849056603, 0.15], [12, "12", "香肠*2+榴莲*2", 59.9, 0.0227, 18.22849557522124, 13.494150943396226, 0.15], [13, "12", "榴莲比萨*8袋", 106.9, 0.0999, 40.35398230088496, 18.2111320754717, 0.15], [14, "12", "香肠比萨*8袋", 89.9, 0.4299, 32.56, 18.2111320754717, 0.15], [15, "12", "香肠*4+榴莲*4", 99.9, 0.3257, 36.45699115044248, 18.2111320754717, 0.15], [16, "16", "有机盐田虾滑6袋+100g鸡排1片+58g粥1袋", 99.9, 0.5947, 41.07345132743364, 12.550754716981132, 0.15], [17, "16", "有机盐田虾滑11袋+100g鸡排1片+58g粥1袋", 159.9, 0.24230000000000002, 72.44513274336283, 12.550754716981132, 0.15], [18, "16", "有机盐田虾滑15袋+100g鸡排1片+58g粥1袋", 199.9, 0.163, 97.54247787610619, 14.437547169811321, 0.15], [19, "19", "意面番茄6袋（可试吃一袋）", 69.9, 0.0911, 30.48, 7.833773584905661, 0.15], [20, "19", "番茄意面10袋（可试吃一袋）", 99.9, 0.5235, 50.8, 7.833773584905661, 0.15], [21, "19", "黑椒牛柳意面10袋（可试吃一袋）", 99.9, 0.0376, 55.599999999999994, 7.833773584905661, 0.15], [22, "19", "黑椒牛柳意面5袋+番茄意面5袋（每个口味可试吃一袋）", 99.9, 0.3478, 53.199999999999996, 7.833773584905661, 0.15], [23, "23", "手抓饼*2袋+400g手抓饼", 59.9, 0.5039, 23.18, 13.494150943396226, 0.15], [24, "23", "手抓饼*3袋+葱油饼", 79.9, 0.4395, 33.39, 13.255121951219513, 0.15], [25, "23", "手抓饼*4袋", 99.9, 0.0566, 37.68, 19.154528301886792, 0.15], [26, "26", "酥脆伴翅4袋", 65.9, 0.5174, 20.8, 13.494150943396226, 0.15], [27, "26", "酥脆伴翅5袋", 75.9, 0.4826, 26.0, 18.2111320754717, 0.15], [28, "28", "奶酪饼100g*2+芋泥奶酪饼105g*2 ", 59.9, 0.0097, 16.200000000000003, 13.494150943396226, 0.15], [29, "28", "奶酪饼100g*5+芋泥奶酪饼105g*5", 99.9, 0.3156, 40.5, 13.494150943396226, 0.15], [30, "28", "奶酪饼100g*10", 99.9, 0.6482, 40.7, 13.494150943396226, 0.15], [31, "28", "芋泥奶酪饼105g*10", 99.9, 0.023, 40.300000000000004, 13.494150943396226, 0.15], [32, "32", "猪肉小笼包*6袋", 79.9, 0.8901, 29.82, 13.494150943396226, 0.15], [33, "32", "牛肉小笼包*5袋 ", 79.9, 0.0365, 30.309734513274336, 13.494150943396226, 0.15], [34, "32", "猪肉*2+牛肉*2 ", 69.9, 0.0734, 22.063893805309732, 13.494150943396226, 0.15], [35, "35", "奥尔良鸡翅根*4+赠2根长长肠", 99.9, 0.1092, 38.04, 13.494150943396226, 0.15], [36, "35", "奥尔良鸡翅中*2+奥尔良鸡翅根*2+赠2根长长肠", 119.9, 0.5419, 49.04, 13.494150943396226, 0.15], [37, "35", "奥尔良鸡翅中*4+赠2根长长肠", 139.9, 0.3488, 60.04, 13.494150943396226, 0.15], [38, "38", "鸡翅根*4+培根1片", 66.9, 0.071, 23.434336283185843, 13.494150943396226, 0.15], [39, "38", "鸡翅中4袋", 109.9, 0.7841, 46.44, 13.494150943396226, 0.15], [40, "38", "鸡翅中2袋+鸡翅根2袋", 89.9, 0.1449, 33.3, 13.494150943396226, 0.15], [41, "41", "吊炉鸡蛋灌饼*4+饼饼酱*4", 49.9, 1, 12.64, 13.494150943396226, 0.15], [42, "42", "蛋挞*2盒", 46.9, 0.1783, 10.753982300884957, 13.494150943396226, 0.15], [43, "42", "蛋挞*4盒", 66.9, 0.7123, 21.507964601769913, 13.494150943396226, 0.15], [44, "42", "蛋挞*6盒 ", 89.9, 0.1094, 32.26194690265487, 16.324339622641507, 0.15], [45, "45", "韭菜三鲜馅饼*4袋", 69.9, 1, 12.849557522123895, 14.437547169811321, 0.15], [46, "46", "冷冻微波面*5盒", 49.9, 1, 23.00884955752213, 17.267735849056603, 0.15], [47, "46", "春饼*4袋赠1袋春饼", 59.9, 0.2471, 19.099999999999998, 15.180943396226414, 0.15], [48, "46", "筋饼*4袋赠1袋筋饼", 53.9, 0.0681, 14.05, 15.180943396226414, 0.15], [49, "46", "春饼*2袋+筋饼*2袋+赠1袋春饼", 55.9, 0.5674, 17.08, 15.180943396226414, 0.15], [50, "46", "春饼*3袋+筋饼*3袋+赠1袋春饼", 66.9, 0.1175, 23.71, 15.180943396226414, 0.15], [51, "51", "肠仔包*4", 59.9, 0.0794, 14.52, 13.494150943396226, 0.15], [52, "51", "肠仔包*10", 99.9, 0.9206, 36.3, 20.097924528301885, 0.15], [53, "53", "鱼排*1袋", 69.9, 0.1367, 17.7, 13.494150943396226, 0.15], [54, "53", "鱼排*2袋", 95.9, 0.5277, 35.4, 13.494150943396226, 0.15], [55, "53", "鱼排*3袋", 129.9, 0.3356, 53.099999999999994, 16.324339622641507, 0.15], [56, "56", "杂粮粥290g*1袋（共5小包）", 19.9, 0.6897, 3.6283185840707963, 13.494150943396226, 0.15], [57, "56", "杂粮粥290g*2袋（共10小包）", 33.9, 0.3103, 7.256637168141593, 13.494150943396226, 0.15], [58, "58", "牛肉馅饼2袋", 59.9, 0.083, 16.991150442477878, 13.494150943396226, 0.15], [59, "58", "牛肉馅饼4袋+100g鸡排一片", 89.9, 0.6762, 36.08230088495576, 14.437547169811321, 0.15], [60, "58", "牛肉馅饼5袋+100g鸡排一片", 109.9, 0.2408, 44.577876106194694, 14.437547169811321, 0.15], [61, "61", "琵琶腿*3+培根1片", 76.9, 0.4414, 29.134336283185842, 13.494150943396226, 0.15], [62, "61", "琵琶腿*4", 90.9, 0.5586, 34.48, 17.267735849056603, 0.15], [63, "63", "鸡腿肉丁*3", 66.9, 0.3917, 20.64, 13.494150943396226, 0.15], [64, "63", "鸡腿肉丁*5", 92.9, 0.6083, 34.4, 17.267735849056603, 0.15], [65, "65", "青稞饼*4袋+春饼1袋", 69.8, 1, 24.34, 13.494150943396226, 0.15], [66, "66", "坚果馒头*3袋+坚果馒头1袋", 48.9, 0.6883, 12.84, 13.494150943396226, 0.15], [67, "66", "坚果馒头*4袋+坚果馒头1袋", 54.9, 0.087, 16.05, 17.267735849056603, 0.15], [68, "66", "坚果馒头*5袋+坚果馒头1袋", 61.9, 0.2248, 19.259999999999998, 20.097924528301885, 0.15], [69, "69", "葱油饼*4+赠香肠披萨1袋", 69.8, 1, 24.59, 13.494150943396226, 0.15], [70, "70", "琵琶腿*2+鸡翅根*2+培根*1", 79.9, 0.0458, 30.594336283185843, 13.494150943396226, 0.15], [71, "70", "琵琶腿*2+鸡腿肉丁*2", 83.9, 0.3383, 31.0, 13.494150943396226, 0.15], [72, "70", "鸡翅中*3袋+鸡翅根*3袋+琵琶腿*1", 129.9, 0.616, 53.22433628318584, 16.324339622641507, 0.15], [73, "73", "两袋鸡排+一袋鱼排+鸡翅根一袋", 99.9, 1, 42.82, 16.324339622641507, 0.15], [74, "74", "南瓜粥*1", 29.9, 0.5834, 11.68, 7.833773584905661, 0.15], [75, "74", "南瓜粥*2", 49.9, 0.4166, 23.36, 7.833773584905661, 0.15], [76, "76", "350g蛋挞礼盒*1", 49.9, 0.5018, 13.72, 13.494150943396226, 0.15], [77, "76", "350g蛋挞礼盒*2", 79.9, 0.2716, 27.44, 13.494150943396226, 0.15], [78, "76", "350g蛋挞礼盒*3", 109.9, 0.2266, 41.160000000000004, 18.2111320754717, 0.15], [79, "79", "培根*6袋", 63.9, 1, 19.64601769911505, 16.324339622641507, 0.15], [80, "80", "凤梨多维电解质粉固体饮料100g*2盒", 59.9, 1, 17.274336283185843, 13.494150943396226, 0.15]]}</script>
+<script>
+const model=JSON.parse(document.querySelector('#source').textContent);
+const params=[['GMV（¥）',1200000],['1 小时退款率（%）',8.3],['24 小时退款率（%）',10],['综合 ROI',6],['商品税率（%）',13],['服务费税率（%）',6],['平台扣点（%）',2],['样品等其他（%）',1.5],['坑位费（¥）',100000],['差旅费（¥）',5000]];
+const currency=new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
+const mixedRoomTemperature=new Set(['意面','南瓜粥','杂粮粥']);
+function mixedShippingFor(name){return (mixedRoomTemperature.has(name)?7:16)/1.06+1.23}
+const dedicatedShippingNames={56:'杂粮粥',74:'南瓜粥'};
+function dedicatedShippingFor(group,name){return mixedShippingFor(dedicatedShippingNames[group]??name)}
+
+
+const pct=x=>(x*100).toFixed(2)+'%';
+function calculate(values,groups,rows,includeAds=true){
+ const [gmv,early,late,roi,tax,service,platform,other,slot,travel]=values;
+ const net=gmv*(1-late/100);
+ const budget=includeAds?gmv*(1-early/100)/roi:0;
+ const details=rows.map(([id,g,name,price,share,cost,logistics,commission])=>{
+  const sales=net*groups[g][1]*share;
+  const exSales=sales/(1+tax/100);
+  const exPrice=price/(1+tax/100);
+  const rate=(exPrice-cost-logistics)/exPrice;
+  const gross=exSales*rate;
+  const feeFactor=1+service/100;
+  const creator=sales*commission/feeFactor;
+  const ads=net===0?0:sales/net*budget/feeFactor;
+  const platformFee=sales*platform/100/feeFactor;
+  const otherFee=sales*other/100/feeFactor;
+  const fees=platformFee+otherFee;
+  return {id,sales,exSales,rate,gross,creator,ads,fees,platformFee,otherFee,operating:gross-creator-ads-fees};
+ });
+ const sum=key=>details.reduce((a,d)=>a+d[key],0);
+ return {net,budget,details,operating:sum('operating'),profit:sum('operating')-slot-travel,gross:sum('gross'),allocated:sum('sales'),ads:sum('ads')};
+}
+const by=id=>document.getElementById(id);
+function element(tag,parent,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el}
+function field(parent,value,limit=Infinity,positive=false){
+ const el=element('input',parent);el.type='number';el.step='any';el.min=positive?0.000001:0;if(Number.isFinite(limit))el.max=limit;el.required=true;el.value=Number(value.toFixed(8));el.dataset.initial=el.value;return el;
+}
+const globalFields=params.map(([label,value],index)=>field(element('label',by('parameters'),label),value,[1,2].includes(index)?100:Infinity,index===3));
+const netSalesLabel=element('label',by('parameters'),'去退销售额（含税）');
+const netSalesDisplay=element('input',netSalesLabel);
+netSalesDisplay.readOnly=true;
+globalFields[2].parentElement.after(netSalesLabel);
+
+let groupFields={},rowViews=[];
+const filter=by('filter');
+const headers=['组合名称 / 原表行','SPU 占比 %','SKU 占比 %','含税售价','产品成本','物流成本','佣金率 %','含税去退销售','不含税去退销售','毛利率','总毛利','达人佣金','投流费','平台及其他','运营利润'];
+const productHeader=element('th',by('head'),'产品名称');
+const detailHeaders=headers.map(h=>element('th',by('head'),h));
+const salesHeaders=['SPU销售占比','SPU去退销售（含税）','SPU去退销售（不含税）','SKU销售占比','SKU去退销售（含税）','SKU去退销售（不含税）'].map(label=>element('th',by('head'),label));
+detailHeaders[0].after(...salesHeaders);
+
+const exPriceHeader=element('th',by('head'),'不含税售价');
+detailHeaders[3].after(exPriceHeader);
+const grossHeader=element('th',by('head'),'毛利额');
+detailHeaders[9].before(grossHeader);
+const unitCommissionHeader=element('th',by('head'),'单品佣金');
+detailHeaders[11].before(unitCommissionHeader);
+const otherFeeHeader=element('th',by('head'),'样品等其他（不含税）');
+detailHeaders[13].after(otherFeeHeader);
+
+let visibleGroups={};
+function drawRows(rows,groups,mixed=false,showProduct=mixed){
+ const dedicated=active==='dedicated';
+ const showUnitMetrics=dedicated||active==='paid';
+ visibleGroups=groups;
+ productHeader.hidden=!showProduct;
+ exPriceHeader.hidden=!mixed&&!dedicated;
+ grossHeader.hidden=!mixed&&!showUnitMetrics;
+ grossHeader.textContent=showUnitMetrics?'单品毛利额':'毛利额';
+ detailHeaders[9].textContent=showUnitMetrics?'单品毛利率':headers[9];
+ salesHeaders.forEach(header=>header.hidden=!dedicated);
+ unitCommissionHeader.hidden=!showUnitMetrics;
+ const hiddenColumns=mixed?[1,2,7,8,12]:dedicated?[1,2,7,8,12]:[];
+ detailHeaders.forEach((header,index)=>header.hidden=hiddenColumns.includes(index));
+ for(const index of [4,5,12])detailHeaders[index].textContent=headers[index];
+ const mixedLabels={10:'总毛利',11:'达人实得佣金',13:'平台扣点',14:'实际利润点'};
+ Object.entries(mixedLabels).forEach(([index,label])=>detailHeaders[index].textContent=mixed?label:headers[index]);
+ otherFeeHeader.hidden=active!=='paid';
+ if(active==='paid')detailHeaders[13].textContent='平台扣点（不含税）';
+ if(showUnitMetrics){detailHeaders[10].textContent='总毛利额';detailHeaders[11].textContent='总佣金';}
+ unitCommissionHeader.textContent='单品佣金（不含税）';
+ const taxExclusiveHeaders=[detailHeaders[4],detailHeaders[5],grossHeader,detailHeaders[9],detailHeaders[10],detailHeaders[12],detailHeaders[14]];
+ taxExclusiveHeaders.forEach(header=>header.textContent+='（不含税）');
+ detailHeaders[11].textContent+=mixed?'（含税）':'（不含税）';
+ if(active!=='paid')detailHeaders[13].textContent+='（不含税）';
+ if(mixed)detailHeaders[14].textContent='实际利润点（不含税口径）';
+
+ if(mixed)detailHeaders[10].title='每套组合的不含税毛利额';else detailHeaders[10].removeAttribute('title');
+ by('head').children[1].textContent=mixed?'组合名称':headers[0];
+ groupFields={};by('rows').replaceChildren();filter.replaceChildren();
+ element('option',filter,'全部 SPU').value='';
+ for(const [id,[name]] of Object.entries(groups))element('option',filter,name||'SPU '+id).value=id;
+ rowViews=rows.map(([id,g,name,price,share,cost,shipping,commission])=>{
+ const tr=element('tr',by('rows'));
+ if(showProduct)element('td',tr,groups[g][0]);
+ const combinationCell=element('td',tr,showProduct?'':name+' · '+id);
+ let groupCell=element('td',tr);
+ groupCell.hidden=mixed||dedicated;
+ if(!groupFields[g]){groupFields[g]=field(groupCell,Number(groups[g][1])*100,100);groupFields[g].setAttribute('aria-label','SPU 占比，第 '+g+' 行');}
+ else groupCell.textContent='同组';
+ let exPriceCell;
+ const inputs=[share*100,price,cost,shipping,commission*100].map((v,i)=>{
+  const cell=element('td',tr);
+  if(i===0)cell.hidden=mixed||dedicated;
+  if((mixed||dedicated)&&i===1)exPriceCell=element('td',tr,'—');
+  const el=field(cell,v,[0,4].includes(i)?100:Infinity,i===1);
+  if(dedicated&&i===0){el.value='';el.dataset.initial='';}
+  if((mixed||showProduct)&&i===2)costPicker(combinationCell,el,id,name,mixed?mixedComponents:dedicated?dedicatedComponents:paidComponents);
+  if((mixed||dedicated)&&i===3){el.readOnly=true;el.title='按产品名称计算的每套物流成本';}el.setAttribute('aria-label',headers[i+2]+'，第 '+id+' 行');return el;
+ });
+ const outputs=Array.from({length:8},(_,i)=>{const cell=element('td',tr);cell.hidden=dedicated&&[0,1,5].includes(i)||mixed&&[0,1,5].includes(i);return cell;});
+ const grossCell=mixed||showUnitMetrics?element('td',tr,'—'):null;
+ if(grossCell)outputs[2].before(grossCell);
+ const sales=dedicated?salesHeaders.map(()=>element('td',tr,'—')):[];
+ const proxies=[];
+ if(dedicated){
+  combinationCell.after(...sales);
+  for(const [i,source] of [[0,groupFields[g]],[3,inputs[0]]]){
+   sales[i].textContent='';
+   const proxy=element('input',sales[i]);
+   Object.assign(proxy,{type:'number',min:0,max:100,step:'any',required:true});
+   proxy.setAttribute('aria-label',salesHeaders[i].textContent+'，第 '+id+' 行');
+   element('span',sales[i],' %');
+   proxy.oninput=()=>{source.value=proxy.value;};
+   proxies.push({proxy,source});
+  }
+ }
+ const unitCommissionCell=showUnitMetrics?element('td',tr,'—'):null;
+ if(unitCommissionCell)outputs[4].before(unitCommissionCell);
+ const otherFeeCell=active==='paid'?element('td',tr,'—'):null;
+ if(otherFeeCell)outputs[6].after(otherFeeCell);
+ return {id,g,name,tr,inputs,outputs,exPriceCell,grossCell,sales,proxies,unitCommissionCell,otherFeeCell};
+ });
+}
+const cards=['整场总利润','运营利润','整场去退销售额（含税）','投流预算（含税）','总毛利（不含税）','已分摊投流费（不含税）'].map(label=>{
+ const card=element('div',by('summary'),label);card.className='metric';return element('strong',card);
+});
+function refresh(){
+ rowViews.forEach(row=>row.tr.hidden=Boolean(filter.value&&filter.value!==row.g));
+ if(active==='dedicated'||active==='paid'){
+  const [gmv,,refund]=globalFields;
+  netSalesDisplay.value=gmv.validity.valid&&refund.validity.valid?currency.format(Number(gmv.value)*(1-Number(refund.value)/100)):'—';
+  const tax=globalFields[4];
+  rowViews.forEach(row=>{
+   const price=row.inputs[1];
+   if(row.exPriceCell)row.exPriceCell.textContent=price.validity.valid&&tax.validity.valid?currency.format(Number(price.value)/(1+Number(tax.value)/100)):'—';
+   const [, ,cost,shipping]=row.inputs;
+   const shippingCost=active==='dedicated'?dedicatedShippingFor(row.g,visibleGroups[row.g][0]):Number(shipping.value);
+   if(active==='dedicated')shipping.value=shippingCost.toFixed(2);
+
+   const ready=[price,tax,cost,shipping].every(input=>input.validity.valid);
+   const unitPrice=Number(price.value)/(1+Number(tax.value)/100);
+   const gross=ready?unitPrice-Number(cost.value)-shippingCost:null;
+   row.grossCell.textContent=gross===null?'—':currency.format(gross);
+   row.grossCell.classList.toggle('neg',gross!==null&&gross<0);
+   row.outputs[2].textContent=gross===null?'—':pct(gross/unitPrice);
+   row.outputs[2].classList.toggle('neg',gross!==null&&gross<0);
+
+   row.proxies.forEach(({proxy,source})=>{if(proxy.value!==source.value)proxy.value=source.value;});
+   const [gmv,,refund]=globalFields;
+   const spu=groupFields[row.g],sku=row.inputs[0];
+   const valid=[gmv,refund,tax,spu].every(input=>input.validity.valid);
+   const spuSales=valid?Number(gmv.value)*(1-Number(refund.value)/100)*Number(spu.value)/100:null;
+   const divisor=1+Number(tax.value)/100;
+   const skuSales=spuSales!==null&&sku.validity.valid?spuSales*Number(sku.value)/100:null;
+   const serviceTax=globalFields[5],commission=row.inputs[4];
+   const commissionFactor=commission.validity.valid&&serviceTax.validity.valid?Number(commission.value)/100/(1+Number(serviceTax.value)/100):null;
+   row.unitCommissionCell.textContent=commissionFactor!==null&&price.validity.valid?currency.format(Number(price.value)*commissionFactor):'—';
+   row.outputs[4].textContent=commissionFactor!==null&&skuSales!==null?currency.format(skuSales*commissionFactor):'—';
+
+   for(const [i,value] of [[1,spuSales],[2,spuSales===null?null:spuSales/divisor],[4,skuSales],[5,skuSales===null?null:skuSales/divisor]]){
+    if(row.sales[i])row.sales[i].textContent=value===null?'—':currency.format(value);
+   }
+
+  });
+ }
+
+ if(active==='mixed'){
+  for(const row of rowViews){
+   const [,price,cost,,commission]=row.inputs;
+   const exPrice=Number(price.value)/1.13;
+   row.exPriceCell.textContent=price.validity.valid?currency.format(exPrice):'—';
+   const gross=price.validity.valid&&cost.validity.valid?exPrice-Number(cost.value)-mixedShippingFor(visibleGroups[row.g][0]):null;
+   row.grossCell.textContent=gross===null?'—':currency.format(gross);
+   row.grossCell.classList.toggle('neg',gross!==null&&gross<0);
+   const creator=price.validity.valid&&commission.validity.valid?Number(price.value)*Number(commission.value)/100:null;
+   const fee=price.validity.valid?Number(price.value)*0.02/1.06:null;
+   const margin=gross===null?null:gross/exPrice;
+   const actual=[gross,creator,fee].includes(null)?null:(gross-creator-fee)/exPrice;
+   const values=[null,null,margin,gross,creator,null,fee,actual];
+   row.outputs.forEach((cell,i)=>{
+    const value=values[i];
+    cell.textContent=value===null?'—':([2,7].includes(i)?pct(value):currency.format(value));
+    cell.classList.toggle('neg',value!==null&&value<0);
+   });
+  }
+  return;
+ }
+ if(fields().some(x=>!(active==='dedicated'&&x===globalFields[3])&&!x.validity.valid)){
+  by('warnings').textContent='请检查必填参数、售价、退款率和商品占比。';
+  rowViews.forEach(row=>{if(row.otherFeeCell)row.otherFeeCell.textContent='—';});
+  cards.concat(rowViews.flatMap(v=>v.outputs.filter((_,i)=>!['dedicated','paid'].includes(active)||![2,4].includes(i)))).forEach(el=>el.textContent='—');return;
+ }
+ const groups=Object.fromEntries(Object.entries(groupFields).map(([g,input])=>[g,[visibleGroups[g][0],Number(input.value)/100]]));
+ const rows=rowViews.map(({id,g,name,inputs})=>{const [share,price,cost,ship,comm]=inputs.map(x=>Number(x.value));return [id,g,name,price,share/100,cost,active==='dedicated'?dedicatedShippingFor(g,visibleGroups[g][0]):ship,comm/100]});
+ const result=calculate(globalFields.map(x=>Number(x.value)),groups,rows,active!=='dedicated');
+ [result.profit,result.operating,result.net,result.budget,result.gross,result.ads].forEach((v,i)=>{cards[i].textContent=currency.format(v);cards[i].classList.toggle('neg',v<0)});
+ result.details.forEach((d,i)=>{
+  const row=rowViews[i];
+  [d.sales,d.exSales,d.rate,d.gross,d.creator,d.ads,row.otherFeeCell?d.platformFee:d.fees,d.operating].forEach((v,j)=>{
+   const el=row.outputs[j];el.textContent=j===2?pct(v):currency.format(v);el.classList.toggle('neg',v<0);
+  });
+  if(row.otherFeeCell)row.otherFeeCell.textContent=currency.format(d.otherFee);
+ });
+ const totals=Object.fromEntries(Object.keys(groups).map(g=>[g,0]));
+ rows.forEach(r=>totals[r[1]]+=r[4]);
+ const alerts=Object.entries(totals).filter(([,x])=>Math.abs(x-1)>.00011).map(([g,x])=>groups[g][0]+'的 SKU 占比 '+pct(x));
+ const total=Object.values(groups).reduce((a,g)=>a+g[1],0);
+ if(active==='dedicated')alerts.length=0;
+ if(active!=='dedicated'&&Math.abs(total-1)>.00011)alerts.unshift('SPU 总占比 '+pct(total));
+ if(result.net===0&&result.budget>0)alerts.push('去退销售额为零，投流预算无法分摊');
+ if(alerts.length)alerts.push('SKU 已分配销售额 '+currency.format(result.allocated));
+ by('warnings').textContent=alerts.join(' · ');
+}
+const modules={
+ daily:'',
+ mixed:'点击组合名称可从成本表选择单品、双品、三品或四品组合。按每套组合测算。商品税率 13%，平台扣点率 2%（服务费税率 6%），常温品物流 ¥7.83/套，其余 ¥16.32/套。',
+ dedicated:'组合已按原表成本引用匹配。整场销售额仍按原表占比分摊。',
+ paid:'调整综合 ROI 和 1 小时退款率，查看投流预算、分摊费用和整场利润。'
+};
+const fields=()=>[...by('live').querySelectorAll('input[data-initial]')];
+const mixedCatalog=[{"line": "16", "name": "橄榄油香煎鸡排500g", "cost": 10.04, "sourceName": "橄榄油香煎鸡排500g"}, {"line": "38", "name": "新奥尔良香煎鸡排500g", "cost": 10.13, "sourceName": "新奥尔良鸡排500g"}, {"line": "14", "name": "橄榄油香煎鸡排100g", "cost": 2.1, "sourceName": "橄榄油香煎鸡排100g"}, {"line": "39", "name": "新奥尔良香煎鸡排100g", "cost": 2.11, "sourceName": "新奥尔良鸡排100g"}, {"line": "68", "name": "120秒卷边比萨（香肠派对）", "cost": 4.07, "sourceName": "香肠披萨100g"}, {"line": "73", "name": "120秒卷边比萨（榴莲三兄弟）85g", "cost": 5.04424778761062, "sourceName": "榴莲披萨85g"}, {"line": "76", "name": "酥脆伴翅250g", "cost": 5.2, "sourceName": "酥脆伴翅250g"}, {"line": "77", "name": "小黄象特级原切培根60g", "cost": 3.2743362831858414, "sourceName": "小黄象特级原切培根60g"}, {"line": "24", "name": "甄选番茄烩肉酱意面267g", "cost": 5.08, "sourceName": "番茄意面袋装267g"}, {"line": "47", "name": "安格斯牛肉黑椒意面266.5g", "cost": 5.56, "sourceName": "黑椒牛肉意面袋装267g"}, {"line": "26", "name": "小黄象原制奶酪饼100g", "cost": 4.07, "sourceName": "原制奶酪饼100g"}, {"line": "27", "name": "小黄象芋泥奶酪饼105g", "cost": 4.03, "sourceName": "芋泥奶酪饼105g"}, {"line": "2", "name": "黄油手抓饼1000g", "cost": 9.42, "sourceName": "黄油手抓饼1000g"}, {"line": "3", "name": "黄油葱油饼500g", "cost": 5.13, "sourceName": "黄油葱油饼500g"}, {"line": "33", "name": "黑猪肉小笼包200g", "cost": 4.97, "sourceName": "黑猪肉小笼包200g"}, {"line": "53", "name": "新奥尔良风味鸡翅中250g", "cost": 14.23, "sourceName": "新奥尔良风味鸡翅中250g"}, {"line": "54", "name": "新奥尔良风味鸡翅根350g", "cost": 8.73, "sourceName": "新奥尔良风味鸡翅根350g"}, {"line": "18", "name": "鸡翅中260g", "cost": 11.61, "sourceName": "鸡翅中260g"}, {"line": "17", "name": "鸡翅根270g", "cost": 5.04, "sourceName": "鸡翅根270g"}, {"line": "41", "name": "鸡胸肉240g", "cost": 3.35, "sourceName": "鸡胸肉240g"}, {"line": "31", "name": "鸡腿肉丁400g", "cost": 6.88, "sourceName": "鸡腿肉丁400g"}, {"line": "40", "name": "吊炉风味鸡蛋灌饼皮300g", "cost": 2.83, "sourceName": "吊炉鸡蛋灌饼300g"}, {"line": "23", "name": "鲜香甜面酱60g", "cost": 1.32, "sourceName": "饼饼酱60g"}, {"line": "30", "name": "琵琶腿500g", "cost": 8.62, "sourceName": "琵琶腿500g"}, {"line": "57", "name": "黑青稞黄油手抓饼400g", "cost": 5.13, "sourceName": "黑青稞黄油手抓饼（国际版）400g"}, {"line": "19", "name": "黄油手抓饼400g", "cost": 4.34, "sourceName": "黄油手抓饼400g"}, {"line": "32", "name": "小黄象春饼200g", "cost": 3.82, "sourceName": "有机春饼200g"}, {"line": "67", "name": "筋饼120g（8片)", "cost": 2.81, "sourceName": "有机筋饼120g"}, {"line": "22", "name": "坚果馒头240g", "cost": 3.21, "sourceName": "每日坚果馒头240g"}, {"line": "49", "name": "迷你肠仔包100g", "cost": 3.63, "sourceName": "肠仔包100g"}, {"line": "21", "name": "橄榄油香煎鱼排500g", "cost": 17.7, "sourceName": "香煎鱼排500g"}, {"line": "44", "name": "韭菜鸡蛋虾仁三鲜馅饼320g", "cost": 6.194690265486726, "sourceName": "韭菜鸡蛋虾仁馅饼320g"}, {"line": "15", "name": "安格斯牛肉馅饼320克", "cost": 8.495575221238939, "sourceName": "牛肉馅饼320g"}, {"line": "4", "name": "南瓜粥360g", "cost": 11.68, "sourceName": "贝贝南瓜燕麦粥360g"}, {"line": "99", "name": "小黄象有机盐田虾滑100g", "cost": 6.274336283185841, "sourceName": "小黄象有机盐田虾滑100g"}, {"line": "69", "name": "长长肠70g", "cost": 1.56, "sourceName": "长长肠70g"}, {"line": "103", "name": "小黄象咔嚓轻脆南瓜蛋挞160g", "cost": 5.376991150442478, "sourceName": "小黄象咔嚓轻脆南瓜蛋挞160g"}, {"line": "102", "name": "小黄象金秋蛋挞礼盒", "cost": 13.72, "sourceName": "小黄象金秋蛋挞礼盒350g"}, {"line": "81", "name": "小黄象凤梨多维电解质粉固体饮料100g", "cost": 8.637168141592921, "sourceName": "凤梨多维电解质粉固体饮料100g"}, {"line": "101", "name": "小黄象经典意式风味番茄肉酱面", "cost": 4.601769911504426, "sourceName": "小黄象经典意式风味番茄肉酱面330g"}, {"line": "105", "name": "杂粮粥58g", "cost": 1.3274336283185841, "sourceName": "杂粮粥58g"}, {"line": "107", "name": "小黄象快煮杂粮粥料（五黄山药）290g", "cost": 3.6283185840707963, "sourceName": "杂粮粥290g"}, {"line": "106", "name": "小黄象安格斯牛肉小笼包200g", "cost": 6.061946902654867, "sourceName": "安格斯牛肉小笼包"}, {"line": "11", "name": "干意面100g", "cost": 0.79, "sourceName": "干意面100g"}];
+let mixedComponents={};
+const dedicatedAutoMatches={"2": [{"line": "16", "qty": 2}, {"line": "14", "qty": 2}], "3": [{"line": "38", "qty": 2}, {"line": "14", "qty": 2}], "4": [{"line": "38", "qty": 1}, {"line": "16", "qty": 1}, {"line": "14", "qty": 2}], "5": [{"line": "16", "qty": 3}, {"line": "31", "qty": 1}], "6": [{"line": "38", "qty": 3}, {"line": "31", "qty": 1}], "7": [{"line": "16", "qty": 2}, {"line": "38", "qty": 1}, {"line": "31", "qty": 1}], "8": [{"line": "38", "qty": 2}, {"line": "16", "qty": 1}, {"line": "31", "qty": 1}], "11": [{"line": "16", "qty": 2}, {"line": "38", "qty": 2}, {"line": "14", "qty": 1}, {"line": "105", "qty": 1}], "12": [{"line": "68", "qty": 2}, {"line": "73", "qty": 2}], "13": [{"line": "73", "qty": 8}], "14": [{"line": "68", "qty": 8}], "15": [{"line": "68", "qty": 4}, {"line": "73", "qty": 4}], "16": [{"line": "99", "qty": 6}, {"line": "14", "qty": 1}, {"line": "105", "qty": 1}], "17": [{"line": "99", "qty": 11}, {"line": "14", "qty": 1}, {"line": "105", "qty": 1}], "18": [{"line": "99", "qty": 15}, {"line": "105", "qty": 1}, {"line": "14", "qty": 1}], "19": [{"line": "24", "qty": 6}], "20": [{"line": "24", "qty": 10}], "21": [{"line": "47", "qty": 10}], "22": [{"line": "47", "qty": 5}, {"line": "24", "qty": 5}], "23": [{"line": "2", "qty": 2}, {"line": "19", "qty": 1}], "24": [{"line": "2", "qty": 3}, {"line": "3", "qty": 1}], "25": [{"line": "2", "qty": 4}], "26": [{"line": "76", "qty": 4}], "27": [{"line": "76", "qty": 5}], "28": [{"line": "26", "qty": 2}, {"line": "27", "qty": 2}], "29": [{"line": "26", "qty": 5}, {"line": "27", "qty": 5}], "30": [{"line": "26", "qty": 10}], "31": [{"line": "27", "qty": 10}], "32": [{"line": "33", "qty": 6}], "33": [{"line": "106", "qty": 5}], "34": [{"line": "106", "qty": 2}, {"line": "33", "qty": 2}], "35": [{"line": "54", "qty": 4}, {"line": "69", "qty": 2}], "36": [{"line": "53", "qty": 2}, {"line": "54", "qty": 2}, {"line": "69", "qty": 2}], "37": [{"line": "53", "qty": 4}, {"line": "69", "qty": 2}], "38": [{"line": "17", "qty": 4}, {"line": "77", "qty": 1}], "39": [{"line": "18", "qty": 4}], "40": [{"line": "17", "qty": 2}, {"line": "18", "qty": 2}], "41": [{"line": "40", "qty": 4}, {"line": "23", "qty": 1}], "42": [{"line": "103", "qty": 2}], "43": [{"line": "103", "qty": 4}], "44": [{"line": "103", "qty": 6}], "46": [{"line": "101", "qty": 5}], "47": [{"line": "32", "qty": 5}], "48": [{"line": "67", "qty": 5}], "49": [{"line": "32", "qty": 3}, {"line": "67", "qty": 2}], "50": [{"line": "32", "qty": 4}, {"line": "67", "qty": 3}], "51": [{"line": "49", "qty": 4}], "52": [{"line": "49", "qty": 10}], "53": [{"line": "21", "qty": 1}], "54": [{"line": "21", "qty": 2}], "55": [{"line": "21", "qty": 3}], "56": [{"line": "107", "qty": 1}], "57": [{"line": "107", "qty": 2}], "58": [{"line": "15", "qty": 2}], "59": [{"line": "15", "qty": 4}, {"line": "14", "qty": 1}], "60": [{"line": "15", "qty": 5}, {"line": "14", "qty": 1}], "61": [{"line": "30", "qty": 3}, {"line": "77", "qty": 1}], "62": [{"line": "30", "qty": 4}], "63": [{"line": "31", "qty": 3}], "64": [{"line": "31", "qty": 5}], "66": [{"line": "22", "qty": 4}], "67": [{"line": "22", "qty": 5}], "68": [{"line": "22", "qty": 6}], "69": [{"line": "3", "qty": 4}, {"line": "68", "qty": 1}], "70": [{"line": "30", "qty": 2}, {"line": "17", "qty": 2}, {"line": "77", "qty": 1}], "71": [{"line": "30", "qty": 2}, {"line": "31", "qty": 2}], "72": [{"line": "17", "qty": 3}, {"line": "18", "qty": 3}, {"line": "77", "qty": 1}], "73": [{"line": "16", "qty": 2}, {"line": "21", "qty": 1}, {"line": "17", "qty": 1}], "74": [{"line": "4", "qty": 1}], "75": [{"line": "4", "qty": 2}], "76": [{"line": "102", "qty": 1}], "77": [{"line": "102", "qty": 2}], "78": [{"line": "102", "qty": 3}], "79": [{"line": "77", "qty": 6}], "80": [{"line": "81", "qty": 2}]};
+const dedicatedUnmatched={"9": "原表含额外成本，沿用原表成本", "10": "原表含额外成本，沿用原表成本", "45": "成本表中缺少对应规格，沿用原表成本", "65": "成本表中缺少对应规格，沿用原表成本"};
+let dedicatedComponents={};
+const dedicatedComponentsKey='xuan-dedicated-components-v1';
+try{dedicatedComponents=JSON.parse(localStorage.getItem(dedicatedComponentsKey))??{}}catch{}
+const paidComponentsKey='xuan-paid-components-v1';
+const paidCopiedKey='xuan-paid-copied-v1';
+const paidOriginalSharesKey='xuan-paid-original-shares-v1';
+let paidOriginalShares=false;
+try{paidOriginalShares=localStorage.getItem(paidOriginalSharesKey)==='yes'}catch{}
+
+let paidComponents={},paidCopied=false;
+try{
+ paidComponents=JSON.parse(localStorage.getItem(paidComponentsKey))??{};
+ paidCopied=localStorage.getItem(paidCopiedKey)==='yes';
+}catch{}
+
+const mixedKey='xuan-module-mixed-v3';
+const fixedMixed={"groups": {"m1": ["鸡排", 0], "m2": ["意面", 0], "m3": ["奶酪饼", 0], "m4": ["手抓饼", 0], "m5": ["虾滑", 0], "m6": ["肠仔包", 0], "m7": ["披萨", 0], "m8": ["蛋挞", 0], "m9": ["任选", 0], "m10": ["微波面", 0]}, "rows": [[1, "m1", "500g鸡排×2袋＋赠葱油饼1袋", 69.9, 0, 0, 0, 0], [2, "m1", "500g鸡排×2袋＋赠鸡翅根1袋", 69.9, 0, 0, 0, 0], [3, "m1", "500g鸡排×2袋＋赠坚果馒头1袋", 69.9, 0, 0, 0, 0], [4, "m1", "500g鸡排×3袋", 89.9, 0, 0, 0, 0], [24, "m1", "待选组合 1", 0, 0, 0, 0, 0], [25, "m1", "待选组合 2", 0, 0, 0, 0, 0], [26, "m1", "待选组合 3", 0, 0, 0, 0, 0], [27, "m1", "待选组合 4", 0, 0, 0, 0, 0], [28, "m1", "待选组合 5", 0, 0, 0, 0, 0], [29, "m1", "待选组合 6", 0, 0, 0, 0, 0], [30, "m1", "待选组合 7", 0, 0, 0, 0, 0], [31, "m1", "待选组合 8", 0, 0, 0, 0, 0], [32, "m1", "待选组合 9", 0, 0, 0, 0, 0], [5, "m2", "番茄意面×6袋", 69.9, 0, 0, 0, 0], [6, "m2", "番茄意面×8袋＋赠干意面×8袋", 89.9, 0, 0, 0, 0], [7, "m3", "奶酪饼×10＋春饼＋坚果馒头", 109.9, 0, 0, 0, 0], [8, "m3", "奶酪饼×8＋坚果馒头", 89.9, 0, 0, 0, 0], [33, "m3", "待选组合 1", 0, 0, 0, 0, 0], [34, "m3", "待选组合 2", 0, 0, 0, 0, 0], [35, "m3", "待选组合 3", 0, 0, 0, 0, 0], [36, "m3", "待选组合 4", 0, 0, 0, 0, 0], [9, "m4", "1000g手抓饼×3袋＋赠葱油饼1袋", 79.9, 0, 0, 0, 0], [10, "m4", "1000g手抓饼×3袋＋赠鸡翅根1袋", 79.9, 0, 0, 0, 0], [11, "m4", "1000g手抓饼×3袋＋赠坚果馒头1袋", 79.9, 0, 0, 0, 0], [12, "m5", "虾滑×6袋＋100g鸡排1片", 99.9, 0, 0, 0, 0], [13, "m5", "虾滑×11袋＋100g鸡排1片", 159.9, 0, 0, 0, 0], [14, "m5", "虾滑×15袋＋100g鸡排1片", 199.9, 0, 0, 0, 0], [15, "m6", "肠仔包×8袋＋赠坚果馒头1袋", 89.9, 1, 0, 0, 0], [16, "m7", "香肠披萨×6袋", 69.9, 0, 0, 0, 0], [17, "m7", "榴莲披萨×5袋", 69.9, 0, 0, 0, 0], [18, "m7", "香肠×2袋＋榴莲×2袋", 59.9, 0, 0, 0, 0], [19, "m8", "蛋挞×2", 46.9, 0, 0, 0, 0], [20, "m8", "蛋挞×4", 66.9, 0, 0, 0, 0], [21, "m8", "蛋挞×6", 89.9, 0, 0, 0, 0], [22, "m9", "任选8件", 99.9, 1, 0, 0, 0], [23, "m10", "5盒（清仓）", 49.9, 1, 0, 0, 0]], "inputs": [["", "69.9", "", "", ""], ["", "69.9", "", "", ""], ["", "69.9", "", "", ""], ["", "89.9", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "69.9", "", "", ""], ["", "89.9", "", "", ""], ["", "109.9", "", "", ""], ["", "89.9", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""], ["", "79.9", "", "", ""], ["", "79.9", "", "", ""], ["", "79.9", "", "", ""], ["", "99.9", "", "", ""], ["", "159.9", "", "", ""], ["", "199.9", "", "", ""], ["100", "89.9", "", "", ""], ["", "69.9", "", "", ""], ["", "69.9", "", "", ""], ["", "59.9", "", "", ""], ["", "46.9", "", "", ""], ["", "66.9", "", "", ""], ["", "89.9", "", "", ""], ["100", "99.9", "", "", ""], ["100", "49.9", "", "", ""]]};
+try{localStorage.removeItem('xuan-module-v1-mixed')}catch{}
+const memory={};
+const dedicatedSkuClearKey='xuan-dedicated-sku-cleared-v1';
+let dedicatedSkuCleared=false;
+try{dedicatedSkuCleared=localStorage.getItem(dedicatedSkuClearKey)==='yes'}catch{}
+
+let active;
+function remember(){
+ if(!active||active==='daily')return;
+ if(active==='mixed'){
+  memory.mixed={
+   globals:globalFields.map(input=>input.value),
+   components:mixedComponents,
+   shares:Object.fromEntries(Object.entries(groupFields).map(([id,input])=>[id,input.value])),
+   inputs:rowViews.map(row=>row.inputs.map(input=>input.value))
+  };
+  try{localStorage.setItem(mixedKey,JSON.stringify(memory.mixed))}catch{}
+  return;
+ }
+ const values=fields().map(input=>input.value);
+ memory[active]=values;
+ try{
+  localStorage.setItem('xuan-module-v1-'+active,JSON.stringify(values));
+  if(active==='dedicated')localStorage.setItem(dedicatedComponentsKey,JSON.stringify(dedicatedComponents));
+  if(active==='paid')localStorage.setItem(paidComponentsKey,JSON.stringify(paidComponents));
+ }catch{}
+}
+function switchModule(key){
+ remember();active=key;
+ document.querySelectorAll('nav button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.module===key)));
+ by('daily').hidden=key!=='daily';
+ by('live').hidden=key==='daily';
+ cards[3].parentElement.hidden=key==='dedicated';
+ cards[5].parentElement.hidden=key==='dedicated';
+ globalFields[3].parentElement.hidden=key!=='paid';
+ by('paid-budget-method').hidden=key!=='paid';
+ netSalesLabel.hidden=key!=='dedicated';
+ for(const id of ['live-parameters','live-summary'])by(id).hidden=key==='mixed';
+
+ if(key==='daily')return;
+ by('copy-dedicated').hidden=key!=='paid';
+ by('reset').textContent=key==='mixed'?'重置混场参数':'恢复原表参数';
+ by('module-note').textContent=modules[key];
+ if(key==='mixed'){
+  let stored=memory.mixed;
+  if(!stored){try{stored=JSON.parse(localStorage.getItem(mixedKey))}catch{}}
+  globalFields.forEach((input,i)=>input.value=stored?.globals[i]??'');
+  drawFixedMixed(stored);
+  refresh();return;
+ }
+ drawRows(model.rows,model.groups,false,true);
+ let stored=memory[key];
+ if(!stored){try{stored=JSON.parse(localStorage.getItem('xuan-module-v1-'+key))}catch{}}
+ const current=fields();current.forEach((input,i)=>input.value=stored?.length===current.length?stored[i]:input.dataset.initial);
+ if(key==='dedicated'&&!dedicatedSkuCleared){
+  rowViews.forEach(row=>row.inputs[0].value='');
+  dedicatedSkuCleared=true;
+  remember();
+  try{localStorage.setItem(dedicatedSkuClearKey,'yes')}catch{}
+ }
+
+ if(key==='paid'){
+  if(!paidCopied)copyDedicatedProducts();
+  else if(!paidOriginalShares){restorePaidShares();remember();}
+ }
+ filter.value='';
+ by('module-note').textContent=modules[key];
+ refresh();
+}
+function restorePaidShares(){
+ Object.values(groupFields).forEach(input=>input.value=input.dataset.initial);
+ rowViews.forEach(row=>row.inputs[0].value=row.inputs[0].dataset.initial);
+ paidOriginalShares=true;
+ try{localStorage.setItem(paidOriginalSharesKey,'yes')}catch{}
+}
+function copyDedicatedProducts(){
+ const current=fields();
+ const paidGlobals=globalFields.map(input=>input.value);
+ let source=memory.dedicated;
+ if(!source){try{source=JSON.parse(localStorage.getItem('xuan-module-v1-dedicated'))}catch{}}
+ const validSource=source?.length===current.length;
+ paidComponents=structuredClone(dedicatedComponents);
+ drawRows(model.rows,model.groups,false,true);
+ globalFields.forEach((input,i)=>input.value=paidGlobals[i]);
+ fields().slice(globalFields.length).forEach((input,i)=>{
+  input.value=validSource?source[i+globalFields.length]:input.dataset.initial;
+ });
+ rowViews.forEach(row=>{
+  row.inputs[3].value=dedicatedShippingFor(row.g,visibleGroups[row.g][0]);
+ });
+ restorePaidShares();
+ paidCopied=true;
+ remember();
+ try{localStorage.setItem(paidCopiedKey,'yes')}catch{}
+ refresh();
+}
+by('copy-dedicated').onclick=copyDedicatedProducts;
+document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>switchModule(button.dataset.module));
+by('live').addEventListener('input',()=>{remember();refresh()});
+filter.addEventListener('change',refresh);
+function costPicker(cell,input,rowId,originalName,selections){
+ const panel=element('details',cell);
+ panel.className='mixed-cost-picker';
+ const selectedName=items=>items.map(item=>{
+  const product=mixedCatalog.find(p=>p.line===item.line);
+  return product?product.name+' × '+item.qty:'';
+ }).filter(Boolean).join('＋');
+ const showMatches=selections!==mixedComponents;
+ const automatic=showMatches?dedicatedAutoMatches[rowId]:null;
+ const custom=selections[rowId];
+ const saved=custom??automatic??[];
+ const summary=element('summary',panel,custom?selectedName(custom):originalName);
+ if(showMatches&&!custom){
+  const note=automatic?'已按原表匹配产品和数量':dedicatedUnmatched[rowId];
+  if(note)element('small',panel,note);
+ }
+ const type=element('select',panel);
+ type.setAttribute('aria-label','组合类型');
+ ['单品组合','双品组合','三品组合','四品组合'].forEach((label,i)=>type.add(new Option(label,i+1)));
+ const list=element('div',panel);
+ const status=element('small',panel);
+ status.setAttribute('role','status');
+ let components=structuredClone(saved.slice(0,4));
+ type.value=String(components.length||1);
+ function setCount(){
+  components=Array.from({length:Number(type.value)},(_,i)=>components[i]??{line:'',qty:1});
+  draw();
+ }
+ function draw(){
+  list.replaceChildren();
+  components.forEach((item,index)=>{
+   const line=element('div',list);
+   const select=element('select',line);
+   select.setAttribute('aria-label','成本产品 '+(index+1));
+   select.add(new Option('选择产品',''));
+   mixedCatalog.forEach(p=>select.add(new Option(p.name+' · '+currency.format(p.cost),p.line)));
+   select.value=item.line;
+   select.onchange=()=>{item.line=select.value};
+   const qty=element('input',line);
+   Object.assign(qty,{type:'number',min:1,step:1,required:true,value:item.qty});
+   qty.setAttribute('aria-label','数量');
+   qty.oninput=()=>{item.qty=qty.value};
+
+  });
+ }
+ type.onchange=setCount;
+ const apply=element('button',panel,'应用组合');
+ apply.onclick=()=>{
+  const products=components.map(item=>mixedCatalog.find(p=>p.line===item.line));
+  if(!components.length||products.some((p,i)=>!p||!Number.isSafeInteger(Number(components[i].qty))||Number(components[i].qty)<1)){
+   status.textContent='请选择产品，并填写正整数数量。';return;
+  }
+  input.value=Number(products.reduce((sum,p,i)=>sum+p.cost*Number(components[i].qty),0).toFixed(10));
+  selections[rowId]=structuredClone(components);
+  summary.textContent=selectedName(components);
+  status.textContent='';panel.open=false;remember();refresh();
+ };
+ setCount();
+}
+
+function drawFixedMixed(stored){
+ if(stored?.inputs?.length===23)stored.inputs=[...stored.inputs.slice(0,4),...Array(5).fill(null),...stored.inputs.slice(4)];
+ if(stored?.inputs?.length===28)stored.inputs=[...stored.inputs.slice(0,9),...Array(4).fill(null),...stored.inputs.slice(9)];
+ if(stored?.inputs?.length===32)stored.inputs=[...stored.inputs.slice(0,17),...Array(4).fill(null),...stored.inputs.slice(17)];
+ mixedComponents=structuredClone(stored?.components??{});
+ drawRows(fixedMixed.rows,fixedMixed.groups,true);
+ Object.entries(groupFields).forEach(([id,input])=>input.value=stored?.shares?.[id]??'');
+ rowViews.forEach((row,i)=>row.inputs.forEach((input,j)=>input.value=j===3?mixedShippingFor(fixedMixed.groups[row.g][0]).toFixed(2):(stored?.inputs?.[i]?.[j]??fixedMixed.inputs[i][j])));
+}
+by('reset').onclick=()=>{
+ if(active==='mixed'){
+  if(!confirm('重置混场录入数据和售价？固定组合会保留。'))return;
+  globalFields.forEach(input=>input.value='');drawFixedMixed();
+ }else{
+  if(active==='dedicated'){
+   dedicatedComponents={};
+   drawRows(model.rows,model.groups,false,true);
+  }
+  if(active==='paid'){paidComponents={};drawRows(model.rows,model.groups,false,true);}
+  fields().forEach(input=>input.value=input.dataset.initial);
+ }
+ remember();refresh();
+};
+switchModule('mixed');
+</script></html>
