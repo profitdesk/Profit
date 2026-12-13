@@ -410,7 +410,7 @@ function drawRows(rows,groups,mixed=false,showProduct=mixed){
  for(const [id,[name]] of Object.entries(groups))element('option',filter,name||'SPU '+id).value=id;
  rowViews=rows.map(([id,g,name,price,share,cost,shipping,commission])=>{
  const tr=element('tr',by('rows'));
- if(showProduct)element('td',tr,groups[g][0]);
+ if(showProduct)element('td',tr,!mixed&&id===47?'春饼/筋饼':groups[g][0]);
  const combinationCell=element('td',tr,showProduct?'':name+' · '+id);
  let groupCell=element('td',tr);
  groupCell.hidden=mixed||dedicated;
