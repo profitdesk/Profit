@@ -8,7 +8,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}nav button{background:#2
 label[hidden]{display:none!important}
 .transfer{margin:12px 0 0;gap:8px}.transfer label{display:inline-flex;gap:8px;align-items:center}.transfer input{max-width:210px}.transfer span{font-size:14px}[aria-invalid=true]{outline:2px solid #b44931;outline-offset:-1px}.share-audit-list{margin:6px 0 0;max-height:152px;overflow:auto;padding-left:22px}.formula-caption,.match-badge{display:block;font-size:12px;font-weight:500;white-space:normal;color:#34594a}.cost-breakdown{padding-left:18px;margin:6px 0;font-size:13px}
 </style>
-<header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div></header>
+<header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image">导出结果长图</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div></header>
 <iframe id="daily" title="日常利润测算" hidden srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;日常利润测算&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#14382c;font:16px/1.5 system-ui,sans-serif}main{padding:22px max(4vw,14px);max-width:1700px;margin:auto}section{background:white;border:1px solid #d6e4d9;border-radius:16px;padding:18px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}label{font-size:14px;font-weight:600}label input,label select{display:block}select{max-width:min(390px,80vw);font:inherit;padding:6px}input,button{font:inherit;padding:6px;border:1px solid #a5baaf;border-radius:6px;background:white;color:inherit}button{cursor:pointer}input[type=number]{width:90px}.scroll{overflow:auto;max-height:650px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #dee8df}th{position:sticky;top:0;background:#e4efe7;z-index:1}td:first-child,th:first-child{text-align:left}td:nth-child(2) input{width:245px}td:first-child select{min-width:135px}.negative{color:#a72e27}.profit{font-weight:700}small{color:#486258}details{margin-top:14px}
@@ -870,7 +870,7 @@ function csvCell(value){
  const safe=/^[=+@-]/.test(value)&&!/^[-+]?[\d.]+%?$/.test(value)?"'"+value:value;
  return '"'+safe.replaceAll('"','""')+'"';
 }
-by('export-details').onclick=()=>{
+function collectExportRows(){
  const daily=active==='daily';
  const root=daily?by('daily').contentDocument:by('live');
  if(!root){toolbarStatus.textContent='日常模块仍在加载，请稍后再试。';return;}
@@ -887,10 +887,99 @@ by('export-details').onclick=()=>{
   return cell.querySelector('small')&&cell.tagName==='TH'?cell.firstChild.textContent.trim():cell.textContent.trim();
  }));
  if(records.length<2){toolbarStatus.textContent='当前没有可导出的明细。';return;}
+ return records;
+}
+by('export-details').onclick=()=>{
+ const records=collectExportRows();
+ if(!records)return;
  const name=document.querySelector('nav button[aria-pressed=true]').textContent;
  downloadFile(name+'-明细.csv','\ufeff'+records.map(row=>row.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
  toolbarStatus.textContent='已导出 '+(records.length-1)+' 行当前可见明细。';
 };
+function imageLines(ctx,text,maxWidth){
+ const lines=[];
+ let line='';
+ for(const character of String(text)){
+  if(line&&ctx.measureText(line+character).width>maxWidth){lines.push(line);line='';}
+  line+=character;
+ }
+ return [...lines,line];
+}
+async function exportLongImage(){
+ const records=collectExportRows();
+ if(!records)return;
+ const [headers,...rows]=records;
+ const title=document.querySelector('nav button[aria-pressed=true]').textContent;
+ const metrics=active==='daily'?[]:[...by('summary').children]
+  .filter(card=>!card.hidden&&!by('live-summary').hidden)
+  .map(card=>[card.firstChild.textContent,card.querySelector('strong').textContent]);
+ const canvas=document.createElement('canvas');
+ const width=1100,margin=32,columns=4,columnWidth=(width-margin*2-32)/columns;
+ canvas.width=width;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('当前浏览器无法生成图片。');
+ const font='system-ui, sans-serif';
+ const measure=(cells,heading)=>{
+  ctx.font='600 23px '+font;
+  const headingLines=imageLines(ctx,heading,width-margin*2-40);
+  const items=cells.map(([label,value])=>{
+   ctx.font='17px '+font;
+   const labels=imageLines(ctx,label,columnWidth-14);
+   ctx.font='600 21px '+font;
+   return {labels,values:imageLines(ctx,value||'—',columnWidth-14)};
+  });
+  const bands=[];
+  for(let i=0;i<items.length;i+=columns)bands.push(items.slice(i,i+columns));
+  const heights=bands.map(band=>Math.max(...band.map(item=>item.labels.length*23+item.values.length*27))+12);
+  return {headingLines,bands,heights,height:32+headingLines.length*30+heights.reduce((a,b)=>a+b,0)};
+ };
+ const cards=rows.map((row,i)=>measure(headers.map((label,j)=>[label,row[j]]),row.slice(0,2).filter(Boolean).join(' · ')||'组合 '+(i+1)));
+ const overview=metrics.length?measure(metrics,'测算汇总'):null;
+ const headerHeight=126+(overview?overview.height+14:0);
+ const sheets=[[]];
+ let height=headerHeight;
+ for(const card of cards){
+  if(height+card.height+14>10000&&sheets.at(-1).length){sheets.push([]);height=headerHeight;}
+  sheets.at(-1).push(card);height+=card.height+14;
+ }
+ for(const [index,sheet] of sheets.entries()){
+  canvas.height=headerHeight+sheet.reduce((sum,card)=>sum+card.height+14,0)+margin;
+  ctx.fillStyle='#eef3ef';ctx.fillRect(0,0,width,canvas.height);
+  ctx.fillStyle='#122e24';ctx.fillRect(0,0,width,108);
+  ctx.fillStyle='#ffffff';ctx.font='700 34px '+font;ctx.fillText(title,margin,48);
+  ctx.fillStyle='#d5eee1';ctx.font='18px '+font;
+  ctx.fillText('当前明细 '+rows.length+' 行'+(sheets.length>1?' · 第 '+(index+1)+' / '+sheets.length+' 张':''),margin,80);
+  let y=126;
+  for(const card of [...(overview?[overview]:[]),...sheet]){
+   ctx.fillStyle='#fff';ctx.fillRect(margin,y,width-margin*2,card.height);
+   let top=y+12;
+   ctx.font='600 23px '+font;ctx.fillStyle='#14382c';
+   for(const line of card.headingLines){ctx.fillText(line,margin+16,top+24);top+=30;}
+   card.bands.forEach((band,j)=>{
+    band.forEach((item,k)=>{
+     const x=margin+16+k*columnWidth;
+     ctx.font='17px '+font;ctx.fillStyle='#486258';
+     item.labels.forEach((line,l)=>ctx.fillText(line,x,top+19+l*23));
+     ctx.font='600 21px '+font;ctx.fillStyle='#14382c';
+     item.values.forEach((line,l)=>ctx.fillText(line,x,top+item.labels.length*23+22+l*27));
+    });
+    top+=card.heights[j];
+   });
+   y+=card.height+14;
+  }
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('图片生成失败，请缩小筛选范围后重试。');
+  downloadFile(title+'-结果'+(sheets.length>1?'-'+(index+1):'')+'.png',blob,'image/png');
+ }
+ toolbarStatus.textContent='已生成 '+sheets.length+' 张 PNG，共 '+rows.length+' 行明细。';
+}
+by('export-image').onclick=async event=>{
+ const button=event.currentTarget;button.disabled=true;
+ try{await exportLongImage();}
+ catch(error){toolbarStatus.textContent=error.message;}
+ finally{button.disabled=false;}
+};
+
 by('backup-data').onclick=()=>{
  try{
   remember();
