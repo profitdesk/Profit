@@ -10,7 +10,7 @@ label[hidden]{display:none!important}
 #image-selection{width:min(580px,calc(100% - 32px));border:1px solid #b7cbbf;border-radius:14px;color:inherit;padding:20px}#image-selection::backdrop{background:#122e2477}#image-selection h2{margin:0 0 12px}#image-selection-list{max-height:45vh;overflow:auto;border-block:1px solid #d6e4d9}#image-selection-list label{display:flex;align-items:flex-start;gap:9px;padding:8px}#image-selection-list input{width:auto;margin-top:4px}.image-actions{justify-content:flex-end;margin:12px 0 0}#image-download{background:#174434;color:white}#image-download:disabled{opacity:.5}
 #export-image{background:#d9f0df;color:#122e24;font-weight:700}#export-image-help{font-size:14px}
 .mixed-cost-picker input[hidden]{display:none}
-#unit-rows td:first-child input{width:100%;min-width:180px}
+#unit-rows td:first-child input{width:100%;min-width:120px}#unit-rows td:nth-child(2) input{width:100%;min-width:180px}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -977,7 +977,7 @@ async function exportLongImage(records,title,includeOverview){
   const heights=bands.map(band=>Math.max(...band.map(item=>item.labels.length*23+item.values.length*27))+12);
   return {headingLines,bands,heights,height:32+headingLines.length*30+heights.reduce((a,b)=>a+b,0)};
  };
- const cards=rows.map((row,i)=>measure(headers.map((label,j)=>[label,row[j]]),title.includes('无GMV')?(headers[0]==='组合名称'?row[0]:'单套测算'):row.slice(0,2).filter(Boolean).join(' · ')||'组合 '+(i+1)));
+ const cards=rows.map((row,i)=>measure(headers.map((label,j)=>[label,row[j]]),title.includes('无GMV')?(row[headers.indexOf('组合名称')]||'单套测算'):row.slice(0,2).filter(Boolean).join(' · ')||'组合 '+(i+1)));
  const overview=metrics.length?measure(metrics,'测算汇总'):null;
  const headerHeight=126+(overview?overview.height+14:0);
  const sheets=[[]];
@@ -1026,7 +1026,7 @@ by('export-image').onclick=()=>{
  const list=by('image-selection-list');
  const download=by('image-download');
  list.replaceChildren();
- const nameColumns=headers.flatMap((header,i)=>/产品名称|组合名称/.test(header)?[i]:[]);
+ const nameColumns=headers.flatMap((header,i)=>/产品名称|产品类别|组合名称/.test(header)?[i]:[]);
  const choices=rows.map((row,i)=>{
   const label=element('label',list);
   const input=element('input',label);input.type='checkbox';
@@ -1076,7 +1076,7 @@ function validateBackup(backup){
    continue;
   }
   const value=JSON.parse(raw);
-  const valid=key===unitProfitKey?inputs(value)||rows(value)&&value.every(row=>[5,6].includes(row.length)&&inputs(row.slice(0,5))&&(row.length===5||components({unit:row[5]}))):key===mixedKey?object(value)&&inputs(value.globals)&&object(value.shares)&&rows(value.inputs)&&components(value.components??{}):
+  const valid=key===unitProfitKey?inputs(value)||rows(value)&&value.every(row=>[5,6,7].includes(row.length)&&inputs(row.slice(0,5))&&(row[5]==null||components({unit:row[5]}))&&(row.length<7||typeof row[6]==='string')):key===mixedKey?object(value)&&inputs(value.globals)&&object(value.shares)&&rows(value.inputs)&&components(value.components??{}):
    key==='daily-product-margin-v3'?object(value)&&value.rates?.length===3&&rows(value.rows)&&value.rows.every(row=>typeof row[0]==='string'):
    key==='daily-cost-catalog-v3'?object(value)&&Array.isArray(value.products)&&value.products.every(p=>object(p)&&typeof p.name==='string'&&typeof p.line==='string'&&Number.isFinite(p.cost)):
    [dedicatedComponentsKey,paidComponentsKey].includes(key)?components(value):inputs(value);
@@ -1119,15 +1119,25 @@ function setupUnitProfit(){
  const giftBundles=[["400满赠", [["14", 1], ["39", 1], ["40", 1], ["19", 1], ["105", 1], ["26", 1], ["sealing-bag", 1], ["67", 1], ["69", 2]]], ["200满赠", [["69", 1], ["40", 1], ["sealing-bag", 1], ["105", 1]]]];
  function includeGifts(rows){
   for(const [name,parts] of giftBundles){
-   if(rows.some(row=>row[0]===name))continue;
+   const existing=rows.find(row=>row[0]===name);
+   if(existing){existing[6]??=name;continue;}
    const cost=parts.reduce((sum,[line,qty])=>sum+mixedCatalog.find(product=>product.line===line).cost*qty,0);
-   rows.push([name,'',String(Number(cost.toFixed(10))),defaults[2],'0',parts.map(([line,qty])=>({line,qty}))]);
+   rows.push([name,'',String(Number(cost.toFixed(10))),defaults[2],'0',parts.map(([line,qty])=>({line,qty})),name]);
   }
-  return rows;
+  const giftNames=giftBundles.map(([name])=>name);
+  return [...giftNames.map(name=>rows.find(row=>row[0]===name)),...rows.filter(row=>!giftNames.includes(row[0]))];
  }
 
  let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:[['',...(stored??defaults)]];
  rows=includeGifts(rows);
+ const groupByName=new Map(model.rows.map(([id,group,name])=>[name,model.groups[group][0]]));
+ const catalogByLine=new Map(mixedCatalog.map(product=>[product.line,product.name]));
+ for(const [id,group] of model.rows){
+  const items=dedicatedComponents[id]??dedicatedAutoMatches[id];
+  if(items?.length)groupByName.set(items.map(item=>catalogByLine.get(item.line)+' × '+item.qty).join('＋'),model.groups[group][0]);
+ }
+ rows.forEach(row=>{if(row[6]===undefined&&groupByName.has(row[0])){row[5]??=null;row[6]=groupByName.get(row[0]);}});
+ element('th',by('unit-head'),'产品类别');
  element('th',by('unit-head'),'组合名称');
  columns.forEach((label,i)=>{
   const th=element('th',by('unit-head'),label);
@@ -1141,6 +1151,10 @@ function setupUnitProfit(){
   body.replaceChildren();
   rows.forEach(row=>{
    const tr=element('tr',body);
+   const category=element('input',element('td',tr));
+   category.type='text';category.value=row[6]??'';category.placeholder='输入产品类别';
+   category.setAttribute('aria-label','产品类别');
+   category.oninput=()=>{row[5]??=null;row[6]=category.value;saveRows();};
    const nameCell=element('td',tr);
    const name=element('input',nameCell);
    name.type='text';name.value=row[0];name.placeholder='输入组合名称';
@@ -1208,6 +1222,8 @@ function setupUnitProfit(){
      imported.push(structuredClone(components));
     }
    }
+   imported[5]??=null;
+   imported[6]=visibleGroups[row.g][0];
    return imported;
   });
   rows=includeGifts([...importedRows,...existingGifts]);
