@@ -1116,7 +1116,18 @@ function setupUnitProfit(){
  let stored;
  try{stored=JSON.parse(localStorage.getItem(unitProfitKey));}catch{}
  const defaults=['','',String(16/1.06+1.23),''];
+ const giftBundles=[["400满赠", [["14", 1], ["39", 1], ["40", 1], ["19", 1], ["105", 1], ["26", 1], ["sealing-bag", 1], ["67", 1], ["69", 2]]], ["200满赠", [["69", 1], ["40", 1], ["sealing-bag", 1], ["105", 1]]]];
+ function includeGifts(rows){
+  for(const [name,parts] of giftBundles){
+   if(rows.some(row=>row[0]===name))continue;
+   const cost=parts.reduce((sum,[line,qty])=>sum+mixedCatalog.find(product=>product.line===line).cost*qty,0);
+   rows.push([name,'',String(Number(cost.toFixed(10))),defaults[2],'0',parts.map(([line,qty])=>({line,qty}))]);
+  }
+  return rows;
+ }
+
  let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:[['',...(stored??defaults)]];
+ rows=includeGifts(rows);
  element('th',by('unit-head'),'组合名称');
  columns.forEach((label,i)=>{
   const th=element('th',by('unit-head'),label);
@@ -1152,7 +1163,8 @@ function setupUnitProfit(){
     const valid=inputs.every(input=>input.validity.valid);
     const values=valid?calculateUnitProfit(...inputs.map(input=>Number(input.value))):[];
     outputs.forEach((cell,i)=>{
-     const value=values[i];
+     const costReady=[inputs[1],inputs[2]].every(input=>input.validity.valid);
+     const value=i===1&&costReady?Number(inputs[1].value)+Number(inputs[2].value):values[i];
      cell.textContent=value===undefined?'—':([3,6].includes(i)?pct(value):currency.format(value));
      cell.classList.toggle('neg',value<0);
     });
@@ -1181,8 +1193,9 @@ function setupUnitProfit(){
  by('unit-add-from-cost').onclick=()=>addUnitRow(true);
  by('unit-import').onclick=()=>{
   if(rows.some(row=>row[0]||row[1]||row[2]||row[4])&&!confirm('用专场组合替换当前无GMV明细？'))return;
+  const existingGifts=rows.filter(row=>giftBundles.some(([name])=>name===row[0]));
   switchModule('dedicated');
-  rows=rowViews.map(row=>{
+  const importedRows=rowViews.map(row=>{
    const summary=row.tr.querySelector('.mixed-cost-picker summary');
    const name=summary?.firstChild?.textContent||row.name;
    const [,price,cost,,commission]=row.inputs;
@@ -1197,10 +1210,11 @@ function setupUnitProfit(){
    }
    return imported;
   });
+  rows=includeGifts([...importedRows,...existingGifts]);
   switchModule('unit');
   saveRows();draw();
-  const matched=rows.filter(row=>row[5]?.length).length;
-  by('unit-import-status').textContent='已导入 '+rows.length+' 个组合，'+matched+' 个匹配成本表，'+(rows.length-matched)+' 个沿用专场原成本。';
+  const matched=importedRows.filter(row=>row[5]?.length).length;
+  by('unit-import-status').textContent='已导入 '+importedRows.length+' 个组合，'+matched+' 个匹配成本表，'+(importedRows.length-matched)+' 个沿用专场原成本。';
  };
  draw();
 }
