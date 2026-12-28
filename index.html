@@ -1178,7 +1178,9 @@ function setupUnitProfit(){
     const values=valid?calculateUnitProfit(...inputs.map(input=>Number(input.value))):[];
     outputs.forEach((cell,i)=>{
      const costReady=[inputs[1],inputs[2]].every(input=>input.validity.valid);
-     const value=i===1&&costReady?Number(inputs[1].value)+Number(inputs[2].value):values[i];
+     let value=values[i];
+     if(i===0&&inputs[0].validity.valid)value=Number(inputs[0].value)/1.13;
+     if(i===1&&costReady)value=Number(inputs[1].value)+Number(inputs[2].value);
      cell.textContent=value===undefined?'—':([3,6].includes(i)?pct(value):currency.format(value));
      cell.classList.toggle('neg',value<0);
     });
