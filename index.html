@@ -11,6 +11,7 @@ label[hidden]{display:none!important}
 #export-image{background:#d9f0df;color:#122e24;font-weight:700}#export-image-help{font-size:14px}
 .mixed-cost-picker input[hidden]{display:none}
 #unit-rows td:first-child input{width:100%;min-width:120px}#unit-rows td:nth-child(2) input{width:100%;min-width:180px}
+#gift-scenarios>div{border:1px solid #d6e4d9;border-radius:12px;padding:12px;margin-top:12px}#gift-scenarios h3{margin:0 0 10px}.gift-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:4px}.gift-result-grid>div{background:#edf5ee;border-radius:8px;padding:8px}.gift-result-grid dt{font-size:13px}.gift-result-grid dd{margin:3px 0 0;font-size:18px;font-weight:700}#gift-scenarios p:empty{display:none}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -343,7 +344,10 @@ if(catalog)by(&#x27;import-status&#x27;).textContent=&#x27;已载入 &#x27;+cata
 <section id="live-summary"><h2>整场利润概览</h2><div class="grid" id="summary"></div><p class="warn" id="warnings" role="status"></p><div id="share-audit" aria-label="销售占比检查"></div></section>
 <section><h2>SPU 与 SKU 明细</h2><div class="bar"><label>筛选 SPU <select id="filter"></select></label><button id="copy-dedicated" hidden>复制专场产品数据</button><button id="reset">恢复原表参数</button></div><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
 <section><details><summary>测算口径与来源</summary><p>整场去退销售额 = GMV ×（1 − 24 小时退款率）。</p><p id="paid-budget-method">投流预算 = GMV ×（1 − 1 小时退款率）÷ 综合 ROI。投流费按 SKU 占整场去退销售额的比例分摊。</p><p>SKU 去退销售额 = 整场去退销售额 × SPU 占比 × SKU 占比。去退销售额和售价除以 1 + 商品税率后，计算毛利率及总毛利。</p><p>佣金、平台扣点和样品等费用以 SKU 含税去退销售额计提。以上费用统一除以 1 + 服务费税率。整场总利润为 SKU 运营利润合计减去坑位费和差旅费。</p><p>产品成本为原表 Q 列引用 Sheet2 后的每套不含税成本，投流专场首次载入时复制专场产品数据，可在本模块独立调整。专场和混场按产品类别计算：意面、南瓜粥和杂粮粥为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23。占比按原值计算，可在界面调整。</p></details></section></main>
-<main id="unit-profit" hidden><section><h2>专场利润测算（无GMV）</h2><div class="bar"><button id="unit-import">导入专场组合</button><button id="unit-add">新增组合</button><button id="unit-add-from-cost">从产品成本新建</button><span id="unit-import-status" role="status"></span></div>
+<main id="unit-profit" hidden><section><h2>专场利润测算（无GMV）</h2>
+<h3>满赠与新增运费测算</h3>
+<p class="module-note">按单笔订单测算。满 ¥400 只计 400 档。预填此前的最薄订单示例；请按实际修改。新增运费只填赠品导致的额外费用。</p>
+<div id="gift-scenarios"></div></section><section><h2>组合利润明细</h2><div class="bar"><button id="unit-import">导入专场组合</button><button id="unit-add">新增组合</button><button id="unit-add-from-cost">从产品成本新建</button><span id="unit-import-status" role="status"></span></div>
 <div class="scroll"><table><thead><tr id="unit-head"></tr></thead><tbody id="unit-rows"></tbody></table></div>
 <details><summary>计算口径</summary><p>商品税率 13%，平台扣点率 2%，服务费税率 6%。物流成本预填常规每套成本，可按实际修改。</p></details>
 </section></main>
@@ -900,8 +904,9 @@ by('reset').onclick=()=>{
  remember();refresh();
 };
 const unitProfitKey='profitdesk-unit-profit-v1';
+const giftScenarioKey='profitdesk-unit-gifts-v1';
 const backupKeys=[
- 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,
+ 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,giftScenarioKey,
  'xuan-module-v1-dedicated','xuan-module-v1-paid',dedicatedComponentsKey,paidComponentsKey,
  dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey
 ];
@@ -1069,14 +1074,14 @@ function validateBackup(backup){
  const components=value=>object(value)&&Object.values(value).every(items=>Array.isArray(items)&&items.every(item=>object(item)&&typeof item.line==='string'&&Number(item.qty)>0));
  for(const key of backupKeys){
   const raw=data[key];
-  if(raw===null||(key===unitProfitKey&&raw===undefined))continue;
+  if(raw===null||([unitProfitKey,giftScenarioKey].includes(key)&&raw===undefined))continue;
   if(typeof raw!=='string')throw Error('备份缺少有效数据。');
   if([dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey].includes(key)){
    if(raw!=='yes')throw Error('备份版本状态无效。');
    continue;
   }
   const value=JSON.parse(raw);
-  const valid=key===unitProfitKey?inputs(value)||rows(value)&&value.every(row=>[5,6,7].includes(row.length)&&inputs(row.slice(0,5))&&(row[5]==null||components({unit:row[5]}))&&(row.length<7||typeof row[6]==='string')):key===mixedKey?object(value)&&inputs(value.globals)&&object(value.shares)&&rows(value.inputs)&&components(value.components??{}):
+  const valid=key===giftScenarioKey?object(value)&&Object.entries(value).every(([tier,scenario])=>['200','400'].includes(tier)&&object(scenario)&&['price','profit','shipping','other'].every(key=>typeof scenario[key]==='string')):key===unitProfitKey?inputs(value)||rows(value)&&value.every(row=>[5,6,7].includes(row.length)&&inputs(row.slice(0,5))&&(row[5]==null||components({unit:row[5]}))&&(row.length<7||typeof row[6]==='string')):key===mixedKey?object(value)&&inputs(value.globals)&&object(value.shares)&&rows(value.inputs)&&components(value.components??{}):
    key==='daily-product-margin-v3'?object(value)&&value.rates?.length===3&&rows(value.rows)&&value.rows.every(row=>typeof row[0]==='string'):
    key==='daily-cost-catalog-v3'?object(value)&&Array.isArray(value.products)&&value.products.every(p=>object(p)&&typeof p.name==='string'&&typeof p.line==='string'&&Number.isFinite(p.cost)):
    [dedicatedComponentsKey,paidComponentsKey].includes(key)?components(value):inputs(value);
@@ -1110,6 +1115,60 @@ function calculateUnitProfit(price,cost,shipping,commissionRate){
  const platformFee=price*0.02/1.06;
  return [exPrice,totalCost,gross,gross/exPrice,commission,platformFee,(gross-commission-platformFee)/exPrice];
 }
+function setupGiftScenarios(getRows){
+ const panel=by('gift-scenarios');
+ const taxFactor=1.13;
+ const examples=[
+  {tier:200,price:229.7,baseProfit:25.28103439639342},
+  {tier:400,price:429.5,baseProfit:57.15538236767412}
+ ];
+ let stored={};
+ try{stored=JSON.parse(localStorage.getItem(giftScenarioKey))??{};}catch{}
+ const refreshers=[];
+ for(const {tier,price,baseProfit} of examples){
+  const block=element('div',panel);
+  element('h3',block,tier+'满赠');
+  const fields=element('div',block);fields.className='grid';
+  const specs=[
+   ['price','订单实付（含税）',price],
+   ['profit','扣赠前单笔利润（已扣佣金和平台费）',Number(baseProfit.toFixed(2))],
+   ['shipping','新增运费（不含税）',0],
+   ['other','样品及其他费率（%）',1.5]
+  ];
+  const inputs=Object.fromEntries(specs.map(([key,label,value])=>{
+   const input=element('input',element('label',fields,label));
+   Object.assign(input,{type:'number',step:'any',required:true,value:stored[tier]?.[key]??value});
+   if(key!=='profit')input.min='0';
+   if(key==='other')input.max='100';
+   return [key,input];
+  }));
+  const results=element('dl',block);results.className='gift-result-grid';
+  const values=['赠品成本（不含税）','订单实付（不含税）','扣赠及运费后利润','实际利润点','运营利润点（再扣样品及其他费用）'].map(label=>{
+   const cell=element('div',results);element('dt',cell,label);return element('dd',cell,'—');
+  });
+  const warning=element('p',block);warning.setAttribute('role','status');
+  function refresh(){
+   const giftRow=getRows().find(row=>row[0]===tier+'满赠'||row[6]===tier+'满赠');
+   const gift=giftRow?.[2]===''||giftRow?.[2]==null?null:Number(giftRow[2]);
+   const paid=Number(inputs.price.value);
+   const eligible=inputs.price.validity.valid&&paid>=tier&&(tier!==200||paid<400);
+   const ready=eligible&&Object.values(inputs).every(input=>input.validity.valid)&&Number.isFinite(gift)&&gift>=0;
+   const exRevenue=eligible?paid/taxFactor:null;
+   const profit=ready?Number(inputs.profit.value)-gift-Number(inputs.shipping.value):null;
+   const operating=ready?profit-paid*Number(inputs.other.value)/100/1.06:null;
+   [Number.isFinite(gift)?currency.format(gift):'—',exRevenue===null?'—':currency.format(exRevenue),profit===null?'—':currency.format(profit),profit===null?'—':pct(profit/exRevenue),operating===null?'—':pct(operating/exRevenue)].forEach((value,i)=>values[i].textContent=value);
+   warning.textContent=eligible?'':tier===200?'200 档订单实付应为 ¥200 至不足 ¥400。':'400 档订单实付应至少为 ¥400。';
+  }
+  block.addEventListener('input',()=>{
+   stored[tier]=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
+   try{localStorage.setItem(giftScenarioKey,JSON.stringify(stored));}catch{}
+   refresh();
+  });
+  refreshers.push(refresh);
+ }
+ return ()=>refreshers.forEach(refresh=>refresh());
+}
+
 function setupUnitProfit(){
  const columns=['售价（含税）','售价（不含税）','产品成本（不含税）','物流成本（不含税）','总成本（不含税）','毛利额（不含税）','毛利率（不含税）','达人佣金率','达人实得佣金（含税）','平台扣点（不含税）','实际利润点'];
  const inputColumns=[0,2,3,7];
@@ -1130,6 +1189,7 @@ function setupUnitProfit(){
 
  let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:[['',...(stored??defaults)]];
  rows=includeGifts(rows);
+ const refreshGiftScenarios=setupGiftScenarios(()=>rows);
  const groupByName=new Map(model.rows.map(([id,group,name])=>[name,model.groups[group][0]]));
  const catalogByLine=new Map(mixedCatalog.map(product=>[product.line,product.name]));
  for(const [id,group] of model.rows){
@@ -1153,11 +1213,13 @@ function setupUnitProfit(){
   if(i===10)element('small',th,'扣佣金和平台费后 ÷ 不含税售价').className='formula-caption';
  });
  function saveRows(){
+  refreshGiftScenarios();
   try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));}catch{}
  }
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
+  refreshGiftScenarios();
   rows.forEach(row=>{
    const tr=element('tr',body);
    const category=element('input',element('td',tr));
