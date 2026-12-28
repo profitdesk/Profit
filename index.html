@@ -7,8 +7,17 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}nav button{background:#2
 .mixed-cost-picker{margin-top:5px;text-align:left;white-space:normal}.mixed-cost-picker summary{cursor:pointer}.mixed-cost-picker select{max-width:230px}.mixed-cost-picker button{margin:4px 3px 0 0}.mixed-cost-picker input{width:65px}.mixed-cost-picker small{display:block}
 label[hidden]{display:none!important}
 .transfer{margin:12px 0 0;gap:8px}.transfer label{display:inline-flex;gap:8px;align-items:center}.transfer input{max-width:210px}.transfer span{font-size:14px}[aria-invalid=true]{outline:2px solid #b44931;outline-offset:-1px}.share-audit-list{margin:6px 0 0;max-height:152px;overflow:auto;padding-left:22px}.formula-caption,.match-badge{display:block;font-size:12px;font-weight:500;white-space:normal;color:#34594a}.cost-breakdown{padding-left:18px;margin:6px 0;font-size:13px}
+#image-selection{width:min(580px,calc(100% - 32px));border:1px solid #b7cbbf;border-radius:14px;color:inherit;padding:20px}#image-selection::backdrop{background:#122e2477}#image-selection h2{margin:0 0 12px}#image-selection-list{max-height:45vh;overflow:auto;border-block:1px solid #d6e4d9}#image-selection-list label{display:flex;align-items:flex-start;gap:9px;padding:8px}#image-selection-list input{width:auto;margin-top:4px}.image-actions{justify-content:flex-end;margin:12px 0 0}#image-download{background:#174434;color:white}#image-download:disabled{opacity:.5}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image">导出结果长图</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div></header>
+<dialog id="image-selection" aria-labelledby="image-selection-title">
+ <form method="dialog">
+  <h2 id="image-selection-title">选择要导出的组合</h2>
+  <div class="bar"><button type="button" id="image-select-all">全选</button><button type="button" id="image-clear-all">清空</button><span id="image-selection-count" role="status"></span></div>
+  <div id="image-selection-list"></div>
+  <div class="bar image-actions"><button value="cancel">取消</button><button type="button" id="image-download">下载长图</button></div>
+ </form>
+</dialog>
 <iframe id="daily" title="日常利润测算" hidden srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;日常利润测算&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#14382c;font:16px/1.5 system-ui,sans-serif}main{padding:22px max(4vw,14px);max-width:1700px;margin:auto}section{background:white;border:1px solid #d6e4d9;border-radius:16px;padding:18px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}label{font-size:14px;font-weight:600}label input,label select{display:block}select{max-width:min(390px,80vw);font:inherit;padding:6px}input,button{font:inherit;padding:6px;border:1px solid #a5baaf;border-radius:6px;background:white;color:inherit}button{cursor:pointer}input[type=number]{width:90px}.scroll{overflow:auto;max-height:650px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #dee8df}th{position:sticky;top:0;background:#e4efe7;z-index:1}td:first-child,th:first-child{text-align:left}td:nth-child(2) input{width:245px}td:first-child select{min-width:135px}.negative{color:#a72e27}.profit{font-weight:700}small{color:#486258}details{margin-top:14px}
@@ -905,12 +914,9 @@ function imageLines(ctx,text,maxWidth){
  }
  return [...lines,line];
 }
-async function exportLongImage(){
- const records=collectExportRows();
- if(!records)return;
+async function exportLongImage(records,title,includeOverview){
  const [headers,...rows]=records;
- const title=document.querySelector('nav button[aria-pressed=true]').textContent;
- const metrics=active==='daily'?[]:[...by('summary').children]
+ const metrics=!includeOverview||active==='daily'?[]:[...by('summary').children]
   .filter(card=>!card.hidden&&!by('live-summary').hidden)
   .map(card=>[card.firstChild.textContent,card.querySelector('strong').textContent]);
  const canvas=document.createElement('canvas');
@@ -973,11 +979,39 @@ async function exportLongImage(){
  }
  toolbarStatus.textContent='已生成 '+sheets.length+' 张 PNG，共 '+rows.length+' 行明细。';
 }
-by('export-image').onclick=async event=>{
- const button=event.currentTarget;button.disabled=true;
- try{await exportLongImage();}
- catch(error){toolbarStatus.textContent=error.message;}
- finally{button.disabled=false;}
+by('export-image').onclick=()=>{
+ const records=collectExportRows();
+ if(!records)return;
+ const [headers,...rows]=records;
+ const name=document.querySelector('nav button[aria-pressed=true]').textContent;
+ const dialog=by('image-selection');
+ const list=by('image-selection-list');
+ const download=by('image-download');
+ list.replaceChildren();
+ const nameColumns=headers.flatMap((header,i)=>/产品名称|组合名称/.test(header)?[i]:[]);
+ const choices=rows.map((row,i)=>{
+  const label=element('label',list);
+  const input=element('input',label);input.type='checkbox';
+  element('span',label,nameColumns.map(j=>row[j]).filter(Boolean).join(' · ')||'组合 '+(i+1));
+  return input;
+ });
+ function updateCount(){
+  const amount=choices.filter(input=>input.checked).length;
+  by('image-selection-count').textContent='已选 '+amount+' / '+choices.length+' 条';
+  download.disabled=amount===0;
+ }
+ list.onchange=updateCount;
+ by('image-select-all').onclick=()=>{choices.forEach(input=>input.checked=true);updateCount();};
+ by('image-clear-all').onclick=()=>{choices.forEach(input=>input.checked=false);updateCount();};
+ download.onclick=async()=>{
+  const selected=rows.filter((_,i)=>choices[i].checked);
+  if(!selected.length)return;
+  dialog.close();
+  try{await exportLongImage([headers,...selected],name,selected.length===rows.length);}
+  catch(error){toolbarStatus.textContent=error.message;}
+ };
+ updateCount();
+ dialog.showModal();
 };
 
 by('backup-data').onclick=()=>{
