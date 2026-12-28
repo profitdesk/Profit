@@ -1132,7 +1132,7 @@ function setupGiftScenarios(getRows){
   const specs=[
    ['price','订单实付（含税）',price],
    ['profit','扣赠前单笔利润（已扣佣金和平台费）',Number(baseProfit.toFixed(2))],
-   ['shipping','新增运费（不含税）',0],
+   ['shipping','新增运费（不含税）',tier===400?16.32:0],
    ['other','样品及其他费率（%）',1.5]
   ];
   const inputs=Object.fromEntries(specs.map(([key,label,value])=>{
