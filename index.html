@@ -1168,11 +1168,21 @@ function setupUnitProfit(){
    const summary=row.tr.querySelector('.mixed-cost-picker summary');
    const name=summary?.firstChild?.textContent||row.name;
    const [,price,cost,,commission]=row.inputs;
-   return [name,price.value,cost.value,String(dedicatedShippingFor(row.g,visibleGroups[row.g][0])),commission.value];
+   const imported=[name,price.value,cost.value,String(dedicatedShippingFor(row.g,visibleGroups[row.g][0])),commission.value];
+   const components=dedicatedComponents[row.id]??dedicatedAutoMatches[row.id];
+   if(components?.length&&components.every(item=>mixedCatalog.some(product=>product.line===item.line))){
+    const matchedCost=components.reduce((total,item)=>total+mixedCatalog.find(product=>product.line===item.line).cost*Number(item.qty),0);
+    if(cost.value!==''&&Math.abs(matchedCost-Number(cost.value))<1e-7){
+     imported[0]=components.map(item=>mixedCatalog.find(product=>product.line===item.line).name+' × '+item.qty).join('＋');
+     imported.push(structuredClone(components));
+    }
+   }
+   return imported;
   });
   switchModule('unit');
   saveRows();draw();
-  by('unit-import-status').textContent='已导入 '+rows.length+' 个专场组合。';
+  const matched=rows.filter(row=>row[5]?.length).length;
+  by('unit-import-status').textContent='已导入 '+rows.length+' 个组合，'+matched+' 个匹配成本表，'+(rows.length-matched)+' 个沿用专场原成本。';
  };
  draw();
 }
