@@ -1203,6 +1203,14 @@ function setupUnitProfit(){
  }
  let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:stored?[['',...stored]]:buildLatestRows();
  rows=includeGifts(rows);
+ const snackNames=new Set(rows.filter(row=>row[6]==='小吃组合').map(row=>row[0]));
+ const missingSnacks=buildLatestRows().filter(row=>row[6]==='小吃组合'&&!snackNames.has(row[0]));
+ if(missingSnacks.length){
+  const knownNames=new Set(rows.map(row=>row[0]));
+  rows.push(...missingSnacks.filter(row=>!knownNames.has(row[0])));
+  try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));}catch{}
+ }
+
  const refreshGiftScenarios=setupGiftScenarios(()=>rows);
  const groupByName=new Map(model.rows.map(([id,group,name])=>[name,model.groups[group][0]]));
  const catalogByLine=new Map(mixedCatalog.map(product=>[product.line,product.name]));
