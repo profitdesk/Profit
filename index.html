@@ -10,8 +10,9 @@ label[hidden]{display:none!important}
 #image-selection{width:min(580px,calc(100% - 32px));border:1px solid #b7cbbf;border-radius:14px;color:inherit;padding:20px}#image-selection::backdrop{background:#122e2477}#image-selection h2{margin:0 0 12px}#image-selection-list{max-height:45vh;overflow:auto;border-block:1px solid #d6e4d9}#image-selection-list label{display:flex;align-items:flex-start;gap:9px;padding:8px}#image-selection-list input{width:auto;margin-top:4px}.image-actions{justify-content:flex-end;margin:12px 0 0}#image-download{background:#174434;color:white}#image-download:disabled{opacity:.5}
 #export-image{background:#d9f0df;color:#122e24;font-weight:700}#export-image-help{font-size:14px}
 .mixed-cost-picker input[hidden]{display:none}
-#unit-rows td:first-child input{width:100%;min-width:120px}#unit-rows td:nth-child(2) input{width:100%;min-width:180px}
+#unit-rows td:nth-child(2) input{width:100%;min-width:120px}#unit-rows td:nth-child(3) input{width:100%;min-width:180px}
 #gift-scenarios>div{border:1px solid #d6e4d9;border-radius:12px;padding:12px;margin-top:12px}#gift-scenarios h3{margin:0 0 10px}.gift-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:4px}.gift-result-grid>div{background:#edf5ee;border-radius:8px;padding:8px}.gift-result-grid dt{font-size:13px}.gift-result-grid dd{margin:3px 0 0;font-size:18px;font-weight:700}#gift-scenarios p:empty{display:none}
+#unit-rows td.unit-order-controls,#unit-head th[data-skip-export]{min-width:96px;white-space:nowrap}.unit-order-controls button{padding:4px;margin-right:3px}.unit-order-controls button:disabled{opacity:.4}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -904,9 +905,10 @@ by('reset').onclick=()=>{
  remember();refresh();
 };
 const unitProfitKey='profitdesk-unit-profit-v1';
+const unitOrderKey='profitdesk-unit-order-v1';
 const giftScenarioKey='profitdesk-unit-gifts-v1';
 const backupKeys=[
- 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,giftScenarioKey,
+ 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,giftScenarioKey,unitOrderKey,
  'xuan-module-v1-dedicated','xuan-module-v1-paid',dedicatedComponentsKey,paidComponentsKey,
  dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey
 ];
@@ -927,7 +929,7 @@ function collectExportRows(){
  const root=daily?by('daily').contentDocument:by(active==='unit'?'unit-profit':'live');
  if(!root){toolbarStatus.textContent='日常模块仍在加载，请稍后再试。';return;}
  const table=root.querySelector('table');
- const records=[...table.rows].filter(row=>!row.hidden).map(row=>[...row.cells].filter(cell=>!cell.hidden).map(cell=>{
+ const records=[...table.rows].filter(row=>!row.hidden).map(row=>[...row.cells].filter(cell=>!cell.hidden&&!cell.hasAttribute('data-skip-export')).map(cell=>{
   const picker=cell.querySelector('details summary');
   if(picker&&active!=='unit')return picker.firstChild?.textContent??picker.textContent;
   const field=cell.querySelector('input,select');
@@ -1074,9 +1076,9 @@ function validateBackup(backup){
  const components=value=>object(value)&&Object.values(value).every(items=>Array.isArray(items)&&items.every(item=>object(item)&&typeof item.line==='string'&&Number(item.qty)>0));
  for(const key of backupKeys){
   const raw=data[key];
-  if(raw===null||([unitProfitKey,giftScenarioKey].includes(key)&&raw===undefined))continue;
+  if(raw===null||([unitProfitKey,giftScenarioKey,unitOrderKey].includes(key)&&raw===undefined))continue;
   if(typeof raw!=='string')throw Error('备份缺少有效数据。');
-  if([dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey].includes(key)){
+  if([dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey,unitOrderKey].includes(key)){
    if(raw!=='yes')throw Error('备份版本状态无效。');
    continue;
   }
@@ -1189,8 +1191,7 @@ function setupUnitProfit(){
     if(Math.abs(Number(existing[2])-previousCost)<1e-7){existing[2]=amount;existing[5]=components;}
    }else rows.push([name,'',amount,defaults[2],'0',components,name]);
   }
-  const giftNames=giftBundles.map(([name])=>name);
-  return [...giftNames.map(name=>rows.find(row=>row[0]===name)),...rows.filter(row=>!giftNames.includes(row[0]))];
+  return rows;
  }
 
  function buildLatestRows(){
@@ -1204,6 +1205,11 @@ function setupUnitProfit(){
  let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:stored?[['',...stored]]:buildLatestRows();
  rows=includeGifts(rows);
  const pickScenarios=buildLatestRows().filter(row=>row[6]==='109.9任选9件');
+ function defaultOrder(items){
+  const pinned=[...giftBundles.map(([name])=>name),...pickScenarios.map(row=>row[0])];
+  return [...pinned.flatMap(name=>items.filter(row=>row[0]===name)),...items.filter(row=>!pinned.includes(row[0]))];
+ }
+
  const missingPickScenarios=pickScenarios.filter(scenario=>!rows.some(row=>row[0]===scenario[0]));
  if(missingPickScenarios.length){
   const oldPickIndex=rows.findIndex(row=>row[0]==='109.9任选9件（按实际选品计成本）');
@@ -1222,6 +1228,9 @@ function setupUnitProfit(){
   try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));}catch{}
  }
 
+ let hasCustomOrder=false;
+ try{hasCustomOrder=localStorage.getItem(unitOrderKey)==='yes';}catch{}
+ if(!hasCustomOrder)rows=defaultOrder(rows);
  const refreshGiftScenarios=setupGiftScenarios(()=>rows);
  const groupByName=new Map(model.rows.map(([id,group,name])=>[name,model.groups[group][0]]));
  const catalogByLine=new Map(mixedCatalog.map(product=>[product.line,product.name]));
@@ -1239,6 +1248,7 @@ function setupUnitProfit(){
  categoryOptions.forEach(name=>categories.append(new Option(name)));
  rows.forEach(row=>addCategoryOption(row[6]));
 
+ element('th',by('unit-head'),'顺序').setAttribute('data-skip-export','');
  element('th',by('unit-head'),'产品类别');
  element('th',by('unit-head'),'组合名称');
  columns.forEach((label,i)=>{
@@ -1252,11 +1262,26 @@ function setupUnitProfit(){
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
-  const pinned=['400满赠','200满赠',...pickScenarios.map(row=>row[0])];
-  const visibleRows=[...pinned.flatMap(name=>rows.filter(row=>row[0]===name)),...rows.filter(row=>!pinned.includes(row[0]))];
   refreshGiftScenarios();
-  visibleRows.forEach(row=>{
+  rows.forEach((row,index)=>{
    const tr=element('tr',body);
+   const order=element('td',tr);
+   order.className='unit-order-controls';
+   order.setAttribute('data-skip-export','');
+   for(const [delta,label] of [[-1,'上移'],[1,'下移']]){
+    const button=element('button',order,label);
+    const destination=index+delta;
+    button.disabled=destination<0||destination>=rows.length;
+    button.setAttribute('aria-label',label+' '+(row[0]||'第 '+(index+1)+' 行'));
+    button.onclick=()=>{
+     [rows[index],rows[destination]]=[rows[destination],rows[index]];
+     try{localStorage.setItem(unitOrderKey,'yes');}catch{}
+     saveRows();draw();
+     const controls=body.children[destination].firstElementChild.children;
+     const next=controls[delta<0?0:1];
+     (next.disabled?controls[delta<0?1:0]:next).focus();
+    };
+   }
    const category=element('input',element('td',tr));
    category.type='text';category.value=row[6]??'';category.placeholder='选择或输入类别';
    category.setAttribute('list','unit-category-options');
@@ -1325,7 +1350,7 @@ function setupUnitProfit(){
   if(rows.some(row=>row[0]&&!giftBundles.some(([name])=>name===row[0]))&&!confirm('用最新货盘替换当前组合明细？两档满赠会保留。'))return;
   const existingGifts=rows.filter(row=>giftBundles.some(([name])=>name===row[0]));
   const latest=buildLatestRows();
-  rows=includeGifts([...latest,...existingGifts]);
+  rows=defaultOrder(includeGifts([...latest,...existingGifts]));
   saveRows();draw();
   const matched=latest.filter(row=>row[5]).length;
   by('unit-import-status').textContent='已导入 '+latest.length+' 个组合，'+matched+' 个已匹配成本，'+(latest.length-matched)+' 个成本待确认。';
@@ -1351,7 +1376,7 @@ function setupUnitProfit(){
    imported[6]=visibleGroups[row.g][0];
    return imported;
   });
-  rows=includeGifts([...importedRows,...existingGifts,...pickScenarios.filter(scenario=>!importedRows.some(row=>row[0]===scenario[0]))]);
+  rows=defaultOrder(includeGifts([...importedRows,...existingGifts,...pickScenarios.filter(scenario=>!importedRows.some(row=>row[0]===scenario[0]))]));
   switchModule('unit');
   saveRows();draw();
   const matched=importedRows.filter(row=>row[5]?.length).length;
