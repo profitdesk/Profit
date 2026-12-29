@@ -1252,8 +1252,10 @@ function setupUnitProfit(){
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
+  const pinned=['400满赠','200满赠',...pickScenarios.map(row=>row[0])];
+  const visibleRows=[...pinned.flatMap(name=>rows.filter(row=>row[0]===name)),...rows.filter(row=>!pinned.includes(row[0]))];
   refreshGiftScenarios();
-  rows.forEach(row=>{
+  visibleRows.forEach(row=>{
    const tr=element('tr',body);
    const category=element('input',element('td',tr));
    category.type='text';category.value=row[6]??'';category.placeholder='选择或输入类别';
@@ -1349,7 +1351,7 @@ function setupUnitProfit(){
    imported[6]=visibleGroups[row.g][0];
    return imported;
   });
-  rows=includeGifts([...importedRows,...existingGifts]);
+  rows=includeGifts([...importedRows,...existingGifts,...pickScenarios.filter(scenario=>!importedRows.some(row=>row[0]===scenario[0]))]);
   switchModule('unit');
   saveRows();draw();
   const matched=importedRows.filter(row=>row[5]?.length).length;
