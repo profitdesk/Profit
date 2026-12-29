@@ -13,8 +13,9 @@ label[hidden]{display:none!important}
 #unit-rows td:nth-child(2) input{width:100%;min-width:120px}#unit-rows td:nth-child(3) input{width:100%;min-width:180px}
 #gift-scenarios>div{border:1px solid #d6e4d9;border-radius:12px;padding:12px;margin-top:12px}#gift-scenarios h3{margin:0 0 10px}.gift-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:4px}.gift-result-grid>div{background:#edf5ee;border-radius:8px;padding:8px}.gift-result-grid dt{font-size:13px}.gift-result-grid dd{margin:3px 0 0;font-size:18px;font-weight:700}#gift-scenarios p:empty{display:none}
 #unit-rows td.unit-order-controls,#unit-head th:first-child{min-width:96px;white-space:nowrap}.unit-order-controls input{width:55px;display:inline-block;margin-right:5px}.unit-order-controls button{padding:4px;margin-right:3px}.unit-order-controls button:disabled{opacity:.4}
+#save-unit-table{background:#d9f0df;color:#122e24;font-weight:700}
 </style>
-<header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
+<header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="save-unit-table" hidden>保存表格（本机）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
  <form method="dialog">
   <h2 id="image-selection-title">选择要导出的组合</h2>
@@ -701,6 +702,8 @@ function switchModule(key){
  by('daily').hidden=key!=='daily';
  by('live').hidden=key==='daily'||key==='unit';
  by('unit-profit').hidden=key!=='unit';
+ by('save-unit-table').hidden=key!=='unit';
+ toolbarStatus.textContent='';
  cards[3].parentElement.hidden=key==='dedicated';
  cards[5].parentElement.hidden=key==='dedicated';
  globalFields[3].parentElement.hidden=key!=='paid';
@@ -1257,8 +1260,12 @@ function setupUnitProfit(){
  });
  function saveRows(){
   refreshGiftScenarios();
-  try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));}catch{}
+  try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));return true;}
+  catch{return false;}
  }
+ by('save-unit-table').onclick=()=>{
+  toolbarStatus.textContent=saveRows()?'表格已保存到当前浏览器。':'保存失败。当前浏览器无法写入本地存储。';
+ };
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
