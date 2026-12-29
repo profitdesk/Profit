@@ -34,7 +34,7 @@ label[hidden]{display:none!important}
 &lt;details&gt;&lt;summary&gt;计算口径&lt;/summary&gt;&lt;p&gt;总成本 = 不含税产品成本 + 不含税物流成本。意面、南瓜粥和杂粮粥每套物流成本为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23，计算使用未四舍五入的数值。毛利额 = 不含税售价 − 总成本，毛利率 = 毛利额 ÷ 不含税售价。&lt;/p&gt;&lt;p&gt;达人实得佣金按原表口径，以含税售价乘以达人佣金率与老板投流费比之和。平台扣点金额以含税售价乘扣点率，再除以（1 + 服务费税率）。实际利润点 =（毛利额 − 达人实得佣金 − 平台扣点）÷ 不含税售价。&lt;/p&gt;&lt;/details&gt;&lt;/section&gt;&lt;/main&gt;
 &lt;script&gt;
 const key=&#x27;daily-product-margin-v3&#x27;;
-const defaults={rates:[13,6,2],rows:[],giftBundlesImported:false};
+const defaults={rates:[13,6,2],rows:[],updatedGiftBundlesImported:false};
 let state;
 try{state=JSON.parse(localStorage.getItem(key))}catch{}
 state??=structuredClone(defaults);
@@ -279,8 +279,8 @@ const porridge58g=builtInCatalog.products.find(item=&gt;item.line===&#x27;105&#x
 if(!catalog.products.some(item=&gt;item.name===&#x27;杂粮粥58g&#x27;))catalog.products.push(porridge58g);
 const driedPasta=builtInCatalog.products.find(item=&gt;item.line===&#x27;11&#x27;);
 if(!catalog.products.some(item=&gt;item.name===driedPasta.name))catalog.products.push(driedPasta);
-if(!state.giftBundlesImported){
- const gifts=[[&quot;400满赠&quot;, [[&quot;14&quot;, 1], [&quot;39&quot;, 1], [&quot;40&quot;, 1], [&quot;19&quot;, 1], [&quot;105&quot;, 1], [&quot;26&quot;, 1], [&quot;sealing-bag&quot;, 1], [&quot;67&quot;, 1], [&quot;69&quot;, 2]]], [&quot;200满赠&quot;, [[&quot;69&quot;, 1], [&quot;40&quot;, 1], [&quot;sealing-bag&quot;, 1], [&quot;105&quot;, 1]]]];
+if(!state.updatedGiftBundlesImported){
+ const gifts=[[&quot;400满赠&quot;, [[&quot;14&quot;, 1], [&quot;68&quot;, 1], [&quot;40&quot;, 1], [&quot;sealing-bag&quot;, 1], [&quot;dishwashing-pad&quot;, 1], [&quot;67&quot;, 1], [&quot;69&quot;, 2], [&quot;6973663882815&quot;, 1]]], [&quot;200满赠&quot;, [[&quot;dishwashing-pad&quot;, 1], [&quot;40&quot;, 1], [&quot;69&quot;, 2]]]];
  const titleKey=value=&gt;String(value??&#x27;&#x27;).replace(/[\s＋]/g,c=&gt;c===&#x27;＋&#x27;?&#x27;+&#x27;:&#x27;&#x27;);
  for(const [category,parts] of gifts){
   const items=parts.map(([id,qty])=&gt;{
@@ -290,11 +290,11 @@ if(!state.giftBundlesImported){
   });
   const name=items.map(item=&gt;item.name+&#x27; × &#x27;+item.qty).join(&#x27; + &#x27;);
   const total=Number(items.reduce((sum,item)=&gt;sum+item.cost*item.qty,0).toFixed(10));
-  const existing=state.rows.find(row=&gt;titleKey(row[0])===titleKey(name));
-  if(existing){existing[6]=category;existing[2]=total;existing[7]=items;}
+  const existing=state.rows.find(row=&gt;row[6]===category||titleKey(row[0])===titleKey(name));
+  if(existing){existing[0]=name;existing[6]=category;existing[2]=total;existing[7]=items;}
   else state.rows.push([name,&#x27;&#x27;,total,0,0,0,category,items]);
  }
- state.giftBundlesImported=true;
+ state.updatedGiftBundlesImported=true;
  save();
 }
 function displayCatalog(){
@@ -1176,13 +1176,18 @@ function setupUnitProfit(){
  let stored;
  try{stored=JSON.parse(localStorage.getItem(unitProfitKey));}catch{}
  const defaults=['','',String(16/1.06+1.23),''];
- const giftBundles=[["400满赠", [["14", 1], ["39", 1], ["40", 1], ["19", 1], ["105", 1], ["26", 1], ["sealing-bag", 1], ["67", 1], ["69", 2]]], ["200满赠", [["69", 1], ["40", 1], ["sealing-bag", 1], ["105", 1]]]];
+ const giftBundles=[["400满赠", [["14", 1], ["68", 1], ["40", 1], ["sealing-bag", 1], ["dishwashing-pad", 1], ["67", 1], ["69", 2], ["6973663882815", 1]]], ["200满赠", [["dishwashing-pad", 1], ["40", 1], ["69", 2]]]];
  function includeGifts(rows){
   for(const [name,parts] of giftBundles){
    const existing=rows.find(row=>row[0]===name);
-   if(existing){existing[6]??=name;continue;}
    const cost=parts.reduce((sum,[line,qty])=>sum+mixedCatalog.find(product=>product.line===line).cost*qty,0);
-   rows.push([name,'',String(Number(cost.toFixed(10))),defaults[2],'0',parts.map(([line,qty])=>({line,qty})),name]);
+   const amount=String(Number(cost.toFixed(10)));
+   const components=parts.map(([line,qty])=>({line,qty}));
+   if(existing){
+    existing[6]??=name;
+    const previousCost=name==='400满赠'?25.3874336283:8.3974336283;
+    if(Math.abs(Number(existing[2])-previousCost)<1e-7){existing[2]=amount;existing[5]=components;}
+   }else rows.push([name,'',amount,defaults[2],'0',components,name]);
   }
   const giftNames=giftBundles.map(([name])=>name);
   return [...giftNames.map(name=>rows.find(row=>row[0]===name)),...rows.filter(row=>!giftNames.includes(row[0]))];
