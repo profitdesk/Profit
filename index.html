@@ -16,6 +16,7 @@ label[hidden]{display:none!important}
 #save-table{background:#d9f0df;color:#122e24;font-weight:700}
 #unit-head th:first-child,#unit-rows td:first-child{min-width:40px;width:40px;text-align:center}#unit-head input[type=checkbox],#unit-rows input[type=checkbox]{width:auto}
 .december-scroll{margin-top:12px}.december-scroll td:nth-child(2),.december-scroll td:nth-child(7){text-align:left;white-space:normal;min-width:190px}
+#open-december-comparison{background:#174434;color:#fff;font-weight:700}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="save-table">保存表格（本机）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -349,6 +350,7 @@ if(catalog)by(&#x27;import-status&#x27;).textContent=&#x27;已载入 &#x27;+cata
 <section><h2>SPU 与 SKU 明细</h2><div class="bar"><label>筛选 SPU <select id="filter"></select></label><button id="copy-dedicated" hidden>复制专场产品数据</button><button id="reset">恢复原表参数</button></div><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
 <section><details><summary>测算口径与来源</summary><p>整场去退销售额 = GMV ×（1 − 24 小时退款率）。</p><p id="paid-budget-method">投流预算 = GMV ×（1 − 1 小时退款率）÷ 综合 ROI。投流费按 SKU 占整场去退销售额的比例分摊。</p><p>SKU 去退销售额 = 整场去退销售额 × SPU 占比 × SKU 占比。去退销售额和售价除以 1 + 商品税率后，计算毛利率及总毛利。</p><p>佣金、平台扣点和样品等费用以 SKU 含税去退销售额计提。以上费用统一除以 1 + 服务费税率。整场总利润为 SKU 运营利润合计减去坑位费和差旅费。</p><p>产品成本为原表 Q 列引用 Sheet2 后的每套不含税成本，投流专场首次载入时复制专场产品数据，可在本模块独立调整。专场和混场按产品类别计算：意面、南瓜粥和杂粮粥为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23。占比按原值计算，可在界面调整。</p></details></section></main>
 <main id="unit-profit" hidden><section><h2>专场利润测算（无GMV）</h2>
+<div class="bar"><button id="open-december-comparison" type="button" aria-controls="december-comparison">查看 12 月货盘利润对比</button><span>对照 12 月与现存货盘的成本、毛利率和实际利润点。</span></div>
 <h3>满赠与新增运费测算</h3>
 <p class="module-note">按单笔订单测算。满 ¥400 只计 400 档。预填此前的最薄订单示例；请按实际修改。新增运费只填赠品导致的额外费用。</p>
 <div id="gift-scenarios"></div></section><section><h2>组合利润明细</h2><div class="bar"><button id="unit-import">导入专场组合</button><button id="unit-import-latest">导入最新专场货盘</button><button id="unit-add">新增组合</button><button id="unit-add-from-cost">从产品成本新建</button><button id="unit-delete" disabled>删除选中组合</button><span id="unit-import-status" role="status"></span></div>
@@ -1213,6 +1215,11 @@ function setupDecemberComparison(getRows){
   }
  }
  panel.addEventListener('toggle',render);
+ by('open-december-comparison').onclick=()=>{
+  panel.open=true;
+  panel.scrollIntoView({block:'start'});
+  panel.querySelector('summary').focus({preventScroll:true});
+ };
  return render;
 }
 
