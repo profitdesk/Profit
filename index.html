@@ -1265,6 +1265,7 @@ function setupUnitProfit(){
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
+  const commissionRows=[];
   refreshGiftScenarios();
   rows.forEach((row,index)=>{
    const tr=element('tr',body);
@@ -1328,6 +1329,22 @@ function setupUnitProfit(){
     input.setAttribute('aria-label',row[0]?row[0]+' '+label:label);
     inputs.push(input);
     input.oninput=()=>{row[j]=input.value;saveRows();refresh();};
+    if(i===7){
+     commissionRows.push({row,input,refresh});
+     input.oninput=()=>{
+      row[j]=input.value;
+      refresh();
+      if(input.validity.valid){
+       const category=row[6]?.trim();
+       if(category)for(const entry of commissionRows){
+        if(entry.row===row||entry.row[6]?.trim()!==category)continue;
+        entry.row[j]=entry.input.value=input.value;
+        entry.refresh();
+       }
+      }
+      saveRows();
+     };
+    }
    });
    function refresh(){
     const valid=inputs.every(input=>input.validity.valid);
