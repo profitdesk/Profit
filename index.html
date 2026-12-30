@@ -10,10 +10,11 @@ label[hidden]{display:none!important}
 #image-selection{width:min(580px,calc(100% - 32px));border:1px solid #b7cbbf;border-radius:14px;color:inherit;padding:20px}#image-selection::backdrop{background:#122e2477}#image-selection h2{margin:0 0 12px}#image-selection-list{max-height:45vh;overflow:auto;border-block:1px solid #d6e4d9}#image-selection-list label{display:flex;align-items:flex-start;gap:9px;padding:8px}#image-selection-list input{width:auto;margin-top:4px}.image-actions{justify-content:flex-end;margin:12px 0 0}#image-download{background:#174434;color:white}#image-download:disabled{opacity:.5}
 #export-image{background:#d9f0df;color:#122e24;font-weight:700}#export-image-help{font-size:14px}
 .mixed-cost-picker input[hidden]{display:none}
-#unit-rows td:nth-child(2) input{width:100%;min-width:120px}#unit-rows td:nth-child(3) input{width:100%;min-width:180px}
+#unit-rows td:nth-child(3) input{width:100%;min-width:120px}#unit-rows td:nth-child(4) input{width:100%;min-width:180px}
 #gift-scenarios>div{border:1px solid #d6e4d9;border-radius:12px;padding:12px;margin-top:12px}#gift-scenarios h3{margin:0 0 10px}.gift-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:4px}.gift-result-grid>div{background:#edf5ee;border-radius:8px;padding:8px}.gift-result-grid dt{font-size:13px}.gift-result-grid dd{margin:3px 0 0;font-size:18px;font-weight:700}#gift-scenarios p:empty{display:none}
-#unit-rows td.unit-order-controls,#unit-head th:first-child{min-width:96px;white-space:nowrap}.unit-order-controls input{width:55px;display:inline-block;margin-right:5px}.unit-order-controls button{padding:4px;margin-right:3px}.unit-order-controls button:disabled{opacity:.4}
+#unit-rows td.unit-order-controls,#unit-head th:nth-child(2){min-width:96px;white-space:nowrap}.unit-order-controls input{width:55px;display:inline-block;margin-right:5px}.unit-order-controls button{padding:4px;margin-right:3px}.unit-order-controls button:disabled{opacity:.4}
 #save-table{background:#d9f0df;color:#122e24;font-weight:700}
+#unit-head th:first-child,#unit-rows td:first-child{min-width:40px;width:40px;text-align:center}#unit-head input[type=checkbox],#unit-rows input[type=checkbox]{width:auto}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="save-table">保存表格（本机）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -349,7 +350,7 @@ if(catalog)by(&#x27;import-status&#x27;).textContent=&#x27;已载入 &#x27;+cata
 <main id="unit-profit" hidden><section><h2>专场利润测算（无GMV）</h2>
 <h3>满赠与新增运费测算</h3>
 <p class="module-note">按单笔订单测算。满 ¥400 只计 400 档。预填此前的最薄订单示例；请按实际修改。新增运费只填赠品导致的额外费用。</p>
-<div id="gift-scenarios"></div></section><section><h2>组合利润明细</h2><div class="bar"><button id="unit-import">导入专场组合</button><button id="unit-import-latest">导入最新专场货盘</button><button id="unit-add">新增组合</button><button id="unit-add-from-cost">从产品成本新建</button><span id="unit-import-status" role="status"></span></div>
+<div id="gift-scenarios"></div></section><section><h2>组合利润明细</h2><div class="bar"><button id="unit-import">导入专场组合</button><button id="unit-import-latest">导入最新专场货盘</button><button id="unit-add">新增组合</button><button id="unit-add-from-cost">从产品成本新建</button><button id="unit-delete" disabled>删除选中组合</button><span id="unit-import-status" role="status"></span></div>
 <div class="scroll"><table><thead><tr id="unit-head"></tr></thead><tbody id="unit-rows"></tbody></table></div>
 <details><summary>计算口径</summary><p>商品税率 13%，平台扣点率 2%，服务费税率 6%。物流成本可按实际修改，留空按 ¥0 计算。</p></details>
 </section></main>
@@ -908,9 +909,10 @@ by('reset').onclick=()=>{
 };
 const unitProfitKey='profitdesk-unit-profit-v1';
 const unitOrderKey='profitdesk-unit-order-v1';
+const unitDeletedKey='profitdesk-unit-deleted-v1';
 const giftScenarioKey='profitdesk-unit-gifts-v1';
 const backupKeys=[
- 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,giftScenarioKey,unitOrderKey,
+ 'daily-product-margin-v3','daily-cost-catalog-v3',mixedKey,unitProfitKey,giftScenarioKey,unitOrderKey,unitDeletedKey,
  'xuan-module-v1-dedicated','xuan-module-v1-paid',dedicatedComponentsKey,paidComponentsKey,
  dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey
 ];
@@ -1078,7 +1080,7 @@ function validateBackup(backup){
  const components=value=>object(value)&&Object.values(value).every(items=>Array.isArray(items)&&items.every(item=>object(item)&&typeof item.line==='string'&&Number(item.qty)>0));
  for(const key of backupKeys){
   const raw=data[key];
-  if(raw===null||([unitProfitKey,giftScenarioKey,unitOrderKey].includes(key)&&raw===undefined))continue;
+  if(raw===null||([unitProfitKey,giftScenarioKey,unitOrderKey,unitDeletedKey].includes(key)&&raw===undefined))continue;
   if(typeof raw!=='string')throw Error('备份缺少有效数据。');
   if([dedicatedSkuClearKey,paidCopiedKey,paidOriginalSharesKey,unitOrderKey].includes(key)){
    if(raw!=='yes')throw Error('备份版本状态无效。');
@@ -1179,10 +1181,14 @@ function setupUnitProfit(){
  const inputColumns=[0,2,3,7];
  let stored;
  try{stored=JSON.parse(localStorage.getItem(unitProfitKey));}catch{}
+ let deletedNames=new Set();
+ try{deletedNames=new Set(JSON.parse(localStorage.getItem(unitDeletedKey))??[]);}catch{}
+ const selected=new Set();
  const defaults=['','',String(16/1.06+1.23),''];
  const giftBundles=[["400满赠", [["14", 1], ["68", 1], ["40", 1], ["sealing-bag", 1], ["dishwashing-pad", 1], ["67", 1], ["69", 2], ["6973663882815", 1]]], ["200满赠", [["dishwashing-pad", 1], ["40", 1], ["69", 2]]]];
  function includeGifts(rows){
   for(const [name,parts] of giftBundles){
+   if(deletedNames.has(name))continue;
    const existing=rows.find(row=>row[0]===name);
    const cost=parts.reduce((sum,[line,qty])=>sum+mixedCatalog.find(product=>product.line===line).cost*qty,0);
    const amount=String(Number(cost.toFixed(10)));
@@ -1204,7 +1210,7 @@ function setupUnitProfit(){
    return [name,price,cost,String(mixedShippingFor(shippingCategory)),'15',parts,category];
   });
  }
- let rows=stored?.every?.(row=>Array.isArray(row))&&stored.length?stored:stored?[['',...stored]]:buildLatestRows();
+ let rows=stored?.every?.(row=>Array.isArray(row))?stored:stored?[['',...stored]]:buildLatestRows();
  rows=includeGifts(rows);
  const pickScenarios=buildLatestRows().filter(row=>row[6]==='109.9任选9件');
  function defaultOrder(items){
@@ -1212,7 +1218,7 @@ function setupUnitProfit(){
   return [...pinned.flatMap(name=>items.filter(row=>row[0]===name)),...items.filter(row=>!pinned.includes(row[0]))];
  }
 
- const missingPickScenarios=pickScenarios.filter(scenario=>!rows.some(row=>row[0]===scenario[0]));
+ const missingPickScenarios=pickScenarios.filter(scenario=>!deletedNames.has(scenario[0])&&!rows.some(row=>row[0]===scenario[0]));
  if(missingPickScenarios.length){
   const oldPickIndex=rows.findIndex(row=>row[0]==='109.9任选9件（按实际选品计成本）');
   if(oldPickIndex>=0){
@@ -1223,7 +1229,7 @@ function setupUnitProfit(){
  }
 
  const snackNames=new Set(rows.filter(row=>row[6]==='小吃组合').map(row=>row[0]));
- const missingSnacks=buildLatestRows().filter(row=>row[6]==='小吃组合'&&!snackNames.has(row[0]));
+ const missingSnacks=buildLatestRows().filter(row=>row[6]==='小吃组合'&&!deletedNames.has(row[0])&&!snackNames.has(row[0]));
  if(missingSnacks.length){
   const knownNames=new Set(rows.map(row=>row[0]));
   rows.push(...missingSnacks.filter(row=>!knownNames.has(row[0])));
@@ -1250,6 +1256,11 @@ function setupUnitProfit(){
  categoryOptions.forEach(name=>categories.append(new Option(name)));
  rows.forEach(row=>addCategoryOption(row[6]));
 
+ const selectHeader=element('th',by('unit-head'));
+ selectHeader.setAttribute('data-skip-export','');
+ const selectAll=element('input',selectHeader);
+ selectAll.type='checkbox';
+ selectAll.setAttribute('aria-label','选择全部组合');
  element('th',by('unit-head'),'序号');
  element('th',by('unit-head'),'产品类别');
  element('th',by('unit-head'),'组合名称');
@@ -1262,6 +1273,26 @@ function setupUnitProfit(){
   try{localStorage.setItem(unitProfitKey,JSON.stringify(rows));return true;}
   catch{return false;}
  }
+ function updateSelection(){
+  by('unit-delete').disabled=selected.size===0;
+  selectAll.checked=rows.length>0&&selected.size===rows.length;
+  selectAll.indeterminate=selected.size>0&&selected.size<rows.length;
+ }
+ selectAll.onchange=()=>{
+  selected.clear();
+  if(selectAll.checked)rows.forEach(row=>selected.add(row));
+  draw();
+ };
+ by('unit-delete').onclick=()=>{
+  if(!selected.size||!confirm('删除选中的 '+selected.size+' 个组合？'))return;
+  selected.forEach(row=>{if(row[0])deletedNames.add(row[0]);});
+  rows=rows.filter(row=>!selected.has(row));
+  const count=selected.size;
+  selected.clear();
+  try{localStorage.setItem(unitDeletedKey,JSON.stringify([...deletedNames]));}catch{}
+  saveRows();draw();
+  by('unit-import-status').textContent='已删除 '+count+' 个组合。';
+ };
  function draw(){
   const body=by('unit-rows');
   body.replaceChildren();
@@ -1269,6 +1300,11 @@ function setupUnitProfit(){
   refreshGiftScenarios();
   rows.forEach((row,index)=>{
    const tr=element('tr',body);
+   const selectCell=element('td',tr);selectCell.setAttribute('data-skip-export','');
+   const checkbox=element('input',selectCell);
+   checkbox.type='checkbox';checkbox.checked=selected.has(row);
+   checkbox.setAttribute('aria-label','选择 '+(row[0]||'第 '+(index+1)+' 行'));
+   checkbox.onchange=()=>{if(checkbox.checked)selected.add(row);else selected.delete(row);updateSelection();};
    const order=element('td',tr);
    order.className='unit-order-controls';
    const position=element('input',order);
@@ -1279,7 +1315,7 @@ function setupUnitProfit(){
     rows.splice(destination,0,moved);
     try{localStorage.setItem(unitOrderKey,'yes');}catch{}
     saveRows();draw();
-    body.children[destination].firstElementChild.firstElementChild.focus();
+    body.children[destination].children[1].firstElementChild.focus();
    }
    position.onchange=()=>{
     const target=Number(position.value);
@@ -1367,6 +1403,7 @@ function setupUnitProfit(){
    });
    refresh();
   });
+  updateSelection();
  }
  function addUnitRow(fromCost){
   rows.push(['',...defaults]);
@@ -1376,7 +1413,7 @@ function setupUnitProfit(){
    const picker=row.querySelector('details');
    picker.open=true;
    picker.querySelector('select').focus();
-  }else row.querySelector('input').focus();
+  }else row.children[2].querySelector('input').focus();
   by('unit-import-status').textContent='已新增一行组合。';
  }
  by('unit-add').onclick=()=>addUnitRow(false);
@@ -1385,6 +1422,7 @@ function setupUnitProfit(){
   if(rows.some(row=>row[0]&&!giftBundles.some(([name])=>name===row[0]))&&!confirm('用最新货盘替换当前组合明细？两档满赠会保留。'))return;
   const existingGifts=rows.filter(row=>giftBundles.some(([name])=>name===row[0]));
   const latest=buildLatestRows();
+  selected.clear();
   rows=defaultOrder(includeGifts([...latest,...existingGifts]));
   saveRows();draw();
   const matched=latest.filter(row=>row[5]).length;
@@ -1411,6 +1449,7 @@ function setupUnitProfit(){
    imported[6]=visibleGroups[row.g][0];
    return imported;
   });
+  selected.clear();
   rows=defaultOrder(includeGifts([...importedRows,...existingGifts,...pickScenarios.filter(scenario=>!importedRows.some(row=>row[0]===scenario[0]))]));
   switchModule('unit');
   saveRows();draw();
