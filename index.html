@@ -57,6 +57,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 }
 @media(max-width:650px){body>header{padding:15px 12px}main{padding:12px 8px}section{padding:12px}body>header .transfer button{font-size:13px}}
 .gift-order-line{display:flex;gap:8px;margin-top:6px}.gift-order-line input{width:70px}.gift-order-line select{min-width:0;max-width:70%}#compare-changed-only{width:auto}.unit-filters label{display:grid;gap:3px}.unit-filters input,.unit-filters select{min-width:120px}
+@media(min-width:1050px){#live .live-category,#live .live-combination{position:sticky;left:0;z-index:2;box-shadow:1px 0 #dce4dc}#live th.live-category,#live th.live-combination{z-index:4}#live .live-category{width:144px;min-width:144px;max-width:144px}#live .live-combination.has-category{left:144px}#live .live-combination{min-width:205px;max-width:240px;white-space:normal}}
 </style>
 <header><h1>商品利润测算平台</h1><nav aria-label="测算模块"><button data-module="daily">日常利润测算</button><button data-module="mixed">混场利润测算</button><button data-module="dedicated">专场利润测算</button><button data-module="unit">专场利润测算（无GMV）</button><button data-module="paid">投流专场测算</button></nav><div class="bar transfer"><button id="export-details">导出当前明细 CSV</button><button id="export-image" aria-describedby="export-image-help">选组合并导出长图（PNG）</button><button id="save-table">保存表格（本机）</button><button id="backup-data">备份参数</button><label>恢复参数<input id="restore-data" type="file" accept=".json,application/json"></label><span id="transfer-status" role="status"></span></div><p id="export-image-help">长图导出：点击上方按钮，勾选要对比的商品组合，再点击「下载长图」。</p></header>
 <dialog id="image-selection" aria-labelledby="image-selection-title">
@@ -71,11 +72,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#14382c;font:16px/1.5 system-ui,sans-serif}main{padding:22px max(4vw,14px);max-width:1700px;margin:auto}section{background:white;border:1px solid #d6e4d9;border-radius:16px;padding:18px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}label{font-size:14px;font-weight:600}label input,label select{display:block}select{max-width:min(390px,80vw);font:inherit;padding:6px}input,button{font:inherit;padding:6px;border:1px solid #a5baaf;border-radius:6px;background:white;color:inherit}button{cursor:pointer}input[type=number]{width:90px}.scroll{overflow:auto;max-height:650px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #dee8df}th{position:sticky;top:0;background:#e4efe7;z-index:1}td:first-child,th:first-child{text-align:left}td:nth-child(2) input{width:245px}td:first-child select{min-width:135px}.negative{color:#a72e27}.profit{font-weight:700}small{color:#486258}details{margin-top:14px}
 .combo-picker{margin:0;min-width:175px;max-width:340px;white-space:normal;text-align:left}.combo-picker summary{cursor:pointer}.combo-options{margin-top:8px}.combo-options select{width:100%;max-width:290px}.combo-options small{display:block}.combo-options button{margin-top:6px}.combo-options input[hidden]{display:none}body{background:#f7f7f2;color:#172f27}main{max-width:none;padding:18px 24px}section{border-color:#dce4dc;border-radius:12px}th{background:#eaf0e9}td,th{padding:6px 8px;font-size:13px}tbody tr:nth-child(even){background:#f7f9f5}
+label select{width:100%}@media(min-width:1050px){table th:first-child,table td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 #dce4dc}table th:first-child{z-index:4;background:#eaf0e9}}
 &lt;/style&gt;
 &lt;main&gt;&lt;section&gt;&lt;h1&gt;日常利润测算&lt;/h1&gt;&lt;small&gt;按组合测算每套商品的毛利和扣费后利润率。金额单位为元。&lt;/small&gt;
 &lt;details open&gt;&lt;summary&gt;产品成本表&lt;/summary&gt;&lt;p&gt;&lt;small&gt;已按指定清单预载 50 款产品的成本。可直接选用产品，也可上传同结构的 .xlsx 更新成本目录。&lt;/small&gt;&lt;/p&gt;
 &lt;div class=&quot;bar&quot;&gt;&lt;label&gt;成本表文件&lt;input id=&quot;cost-file&quot; type=&quot;file&quot; accept=&quot;.xlsx&quot;&gt;&lt;/label&gt;&lt;label&gt;产品&lt;select id=&quot;product&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;数量&lt;input id=&quot;quantity&quot; type=&quot;number&quot; value=&quot;1&quot; min=&quot;1&quot; step=&quot;1&quot; required&gt;&lt;/label&gt;&lt;button id=&quot;component&quot; disabled&gt;加入组合&lt;/button&gt;&lt;button id=&quot;make-combo&quot; disabled&gt;生成测算行&lt;/button&gt;&lt;button id=&quot;clear-components&quot; disabled&gt;清空所选产品&lt;/button&gt;&lt;/div&gt;&lt;p id=&quot;import-status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;p id=&quot;components&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;/details&gt;
-&lt;div class=&quot;bar&quot;&gt;&lt;label&gt;搜索商品&lt;input id=&quot;search&quot; type=&quot;search&quot; placeholder=&quot;输入产品或组合名称&quot;&gt;&lt;/label&gt;&lt;label&gt;商品税率 %&lt;input id=&quot;tax&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;服务费税率 %&lt;input id=&quot;service&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;平台扣点率 %&lt;input id=&quot;rate&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;button id=&quot;add&quot;&gt;新增组合&lt;/button&gt;&lt;button id=&quot;reset&quot;&gt;清空组合并重置参数&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;label&gt;搜索商品&lt;input id=&quot;search&quot; type=&quot;search&quot; placeholder=&quot;输入产品或组合名称&quot;&gt;&lt;/label&gt;&lt;label&gt;利润筛选&lt;select id=&quot;daily-profit-filter&quot;&gt;&lt;option value=&quot;&quot;&gt;全部&lt;/option&gt;&lt;option value=&quot;missing&quot;&gt;成本待补&lt;/option&gt;&lt;option value=&quot;negative&quot;&gt;利润为负&lt;/option&gt;&lt;option value=&quot;target&quot;&gt;低于目标利润点&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;目标利润点 %&lt;input id=&quot;daily-profit-target&quot; type=&quot;number&quot; value=&quot;10&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;商品税率 %&lt;input id=&quot;tax&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;服务费税率 %&lt;input id=&quot;service&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;label&gt;平台扣点率 %&lt;input id=&quot;rate&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;any&quot;&gt;&lt;/label&gt;&lt;button id=&quot;add&quot;&gt;新增组合&lt;/button&gt;&lt;button id=&quot;reset&quot;&gt;清空组合并重置参数&lt;/button&gt;&lt;/div&gt;
 &lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;div class=&quot;scroll&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr id=&quot;head&quot;&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;body&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
 &lt;details&gt;&lt;summary&gt;计算口径&lt;/summary&gt;&lt;p&gt;总成本 = 不含税产品成本 + 不含税物流成本。意面、南瓜粥和杂粮粥每套物流成本为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23，计算使用未四舍五入的数值。毛利额 = 不含税售价 − 总成本，毛利率 = 毛利额 ÷ 不含税售价。&lt;/p&gt;&lt;p&gt;达人实得佣金按原表口径，以含税售价乘以达人佣金率与老板投流费比之和。平台扣点金额以含税售价乘扣点率，再除以（1 + 服务费税率）。实际利润点 =（毛利额 − 达人实得佣金 − 平台扣点）÷ 不含税售价。&lt;/p&gt;&lt;/details&gt;&lt;/section&gt;&lt;/main&gt;
 &lt;script&gt;
@@ -221,21 +223,27 @@ function draw(){
 }
 function refresh(){
  const query=by(&#x27;search&#x27;).value.trim().toLowerCase();
+ const mode=by(&#x27;daily-profit-filter&#x27;).value;
+ const target=Number(by(&#x27;daily-profit-target&#x27;).value)/100;
  let visible=0;
  views.forEach(({tr,fields,outputs,row,productName})=&gt;{
   tr.hidden=![productName.value,fields[0].value].some(name=&gt;name.toLowerCase().includes(query));
-  if(!tr.hidden)visible++;
   const shipping=shippingFor(productName.value);
   fields[3].value=shipping.toFixed(2);
   const valid=[...rates,...fields].every(input=&gt;input.validity.valid&amp;&amp;(input.type===&#x27;hidden&#x27;||input.value!==&#x27;&#x27;));
   const values=valid?calculate([...fields.map(x=&gt;Number(x.value)),Number(row[5])],rates.map(x=&gt;Number(x.value)),shipping):[];
+  const margin=values[6];
+  const costMissing=fields[2].value===&#x27;&#x27;||!fields[2].validity.valid||(!row[0]&amp;&amp;Number(fields[2].value)===0);
+  const matches=!mode||(mode===&#x27;missing&#x27;&amp;&amp;costMissing)||(mode===&#x27;negative&#x27;&amp;&amp;margin&lt;0)||(mode===&#x27;target&#x27;&amp;&amp;margin&lt;target);
+  tr.hidden=tr.hidden||!matches;
+  if(!tr.hidden)visible++;
   outputs.forEach((cell,i)=&gt;{const v=i===1&amp;&amp;fields[2].value!==&#x27;&#x27;&amp;&amp;fields[2].validity.valid?Number(fields[2].value)+shipping:values[i];cell.textContent=Number.isFinite(v)?([3,6].includes(i)?pct(v):money.format(v)):&#x27;—&#x27;;cell.classList.toggle(&#x27;negative&#x27;,v&lt;0)});
  });
- by(&#x27;status&#x27;).textContent=visible?visible+&#x27; 个组合&#x27;:&#x27;&#x27;;
+ by(&#x27;status&#x27;).textContent=&#x27;显示 &#x27;+visible+&#x27; / &#x27;+views.length+&#x27; 个组合&#x27;;
 }
 rates.forEach((input,i)=&gt;{input.required=true;input.oninput=()=&gt;{state.rates[i]=input.value;save();refresh()}});
-by(&#x27;search&#x27;).oninput=refresh;
-by(&#x27;add&#x27;).onclick=()=&gt;{state.rows.push([&#x27;&#x27;,&#x27;&#x27;,0,0,0,0]);by(&#x27;search&#x27;).value=&#x27;&#x27;;save();draw();const picker=views.at(-1).picker;picker.open=true;picker.querySelector(&#x27;select&#x27;).focus()};
+for(const id of [&#x27;search&#x27;,&#x27;daily-profit-filter&#x27;,&#x27;daily-profit-target&#x27;])by(id).oninput=refresh;
+by(&#x27;add&#x27;).onclick=()=&gt;{state.rows.push([&#x27;&#x27;,&#x27;&#x27;,0,0,0,0]);by(&#x27;search&#x27;).value=&#x27;&#x27;;by(&#x27;daily-profit-filter&#x27;).value=&#x27;&#x27;;save();draw();const picker=views.at(-1).picker;picker.open=true;picker.querySelector(&#x27;select&#x27;).focus()};
 by(&#x27;reset&#x27;).onclick=()=&gt;{state=structuredClone(defaults);by(&#x27;search&#x27;).value=&#x27;&#x27;;save();draw()};
 async function openXlsx(file){
  const decoder=new TextDecoder();
@@ -388,7 +396,7 @@ if(catalog)by(&#x27;import-status&#x27;).textContent=&#x27;已载入 &#x27;+cata
 &lt;/script&gt;&lt;/html&gt;
 "></iframe><main id="live"><p id="module-note" class="module-note"></p><section id="live-parameters"><h2>整场测算参数</h2><div class="grid" id="parameters"></div></section>
 <section id="live-summary"><h2>整场利润概览</h2><div class="grid" id="summary"></div><p class="warn" id="warnings" role="status"></p><div id="share-audit" aria-label="销售占比检查"></div></section>
-<section><h2>SPU 与 SKU 明细</h2><div class="bar"><label>筛选 SPU <select id="filter"></select></label><button id="copy-dedicated" hidden>复制专场产品数据</button><button id="reset">恢复原表参数</button></div><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>SPU 与 SKU 明细</h2><div class="bar"><label>筛选 SPU <select id="filter"></select></label><label>搜索组合<input id="live-search" type="search" placeholder="商品或组合名称"></label><label>利润筛选<select id="live-profit-filter"><option value="">全部</option><option value="missing">成本待补</option><option value="negative">利润为负</option><option value="target">低于目标利润点</option></select></label><label>目标利润点 %<input id="live-profit-target" type="number" value="10" step="any"></label><span id="live-filter-count" role="status"></span><button id="copy-dedicated" hidden>复制专场产品数据</button><button id="reset">恢复原表参数</button></div><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
 <section><details><summary>测算口径与来源</summary><p>整场去退销售额 = GMV ×（1 − 24 小时退款率）。</p><p id="paid-budget-method">投流预算 = GMV ×（1 − 1 小时退款率）÷ 综合 ROI。投流费按 SKU 占整场去退销售额的比例分摊。</p><p>SKU 去退销售额 = 整场去退销售额 × SPU 占比 × SKU 占比。去退销售额和售价除以 1 + 商品税率后，计算毛利率及总毛利。</p><p>佣金、平台扣点和样品等费用以 SKU 含税去退销售额计提。以上费用统一除以 1 + 服务费税率。整场总利润为 SKU 运营利润合计减去坑位费和差旅费。</p><p>产品成本为原表 Q 列引用 Sheet2 后的每套不含税成本，投流专场首次载入时复制专场产品数据，可在本模块独立调整。专场和混场按产品类别计算：意面、南瓜粥和杂粮粥为 7 ÷ 1.06 + 1.23，其余为 16 ÷ 1.06 + 1.23。占比按原值计算，可在界面调整。</p></details></section></main>
 <main id="unit-profit" hidden><section><h2>专场利润测算（无GMV）</h2>
 <div class="bar unit-jump"><a href="#unit-gift">满赠测算</a><a href="#unit-detail">组合明细</a><button id="open-december-comparison" type="button" aria-controls="december-comparison">查看 12 月货盘利润对比</button><span>对照 12 月与现存货盘的成本、毛利率和实际利润点。</span></div>
@@ -468,6 +476,8 @@ function drawRows(rows,groups,mixed=false,showProduct=mixed){
  const dedicated=active==='dedicated';
  const showUnitMetrics=dedicated||active==='paid';
  visibleGroups=groups;
+ productHeader.className='live-category';
+ detailHeaders[0].className=showProduct?'live-combination has-category':'live-combination';
  productHeader.hidden=!showProduct;
  exPriceHeader.hidden=!mixed&&!dedicated;
  grossHeader.hidden=!mixed&&!showUnitMetrics;
@@ -502,8 +512,9 @@ function drawRows(rows,groups,mixed=false,showProduct=mixed){
  for(const [id,[name]] of Object.entries(groups))element('option',filter,name||'SPU '+id).value=id;
  rowViews=rows.map(([id,g,name,price,share,cost,shipping,commission])=>{
  const tr=element('tr',by('rows'));
- if(showProduct)element('td',tr,groups[g][0]);
+ if(showProduct)element('td',tr,groups[g][0]).className='live-category';
  const combinationCell=element('td',tr,showProduct?'':name+' · '+id);
+ combinationCell.className=showProduct?'live-combination has-category':'live-combination';
  let groupCell=element('td',tr);
  groupCell.hidden=mixed||dedicated;
  if(!groupFields[g]){
@@ -543,15 +554,31 @@ function drawRows(rows,groups,mixed=false,showProduct=mixed){
  if(unitCommissionCell)outputs[4].before(unitCommissionCell);
  const otherFeeCell=active==='paid'?element('td',tr,'—'):null;
  if(otherFeeCell)outputs[6].after(otherFeeCell);
- return {id,g,name,tr,inputs,outputs,exPriceCell,grossCell,sales,proxies,unitCommissionCell,otherFeeCell,refreshMatchBadge};
+ return {id,g,name,tr,combinationCell,inputs,outputs,exPriceCell,grossCell,sales,proxies,unitCommissionCell,otherFeeCell,refreshMatchBadge};
  });
 }
 const cards=['整场总利润','运营利润','整场去退销售额（含税）','投流预算（含税）','总毛利（不含税）','已分摊投流费（不含税）'].map(label=>{
  const card=element('div',by('summary'),label);card.className='metric';return element('strong',card);
 });
+function filterLiveRows(){
+ const query=by('live-search').value.trim().toLowerCase();
+ const mode=by('live-profit-filter').value;
+ const target=Number(by('live-profit-target').value)/100;
+ let visible=0;
+ for(const row of rowViews){
+  const costMissing=!row.inputs[2].validity.valid;
+  const margin=row.filteredMargin;
+  const matches=!mode||(mode==='missing'&&costMissing)||(mode==='negative'&&margin!==null&&margin<0)||(mode==='target'&&margin!==null&&margin<target);
+  const editedName=row.combinationCell.querySelector('summary')?.firstChild?.textContent??'';
+  const name=visibleGroups[row.g][0]+' '+row.name+' '+editedName;
+  row.tr.hidden=Boolean(filter.value&&filter.value!==row.g)||!name.toLowerCase().includes(query)||!matches;
+  if(!row.tr.hidden)visible++;
+ }
+ by('live-filter-count').textContent='显示 '+visible+' / '+rowViews.length+' 条';
+}
 function refresh(){
  by('share-audit').replaceChildren();
- rowViews.forEach(row=>row.tr.hidden=Boolean(filter.value&&filter.value!==row.g));
+ rowViews.forEach(row=>row.filteredMargin=null);
  if(active==='dedicated'||active==='paid'){
   const [gmv,,refund]=globalFields;
   netSalesDisplay.value=gmv.validity.valid&&refund.validity.valid?currency.format(Number(gmv.value)*(1-Number(refund.value)/100)):'—';
@@ -602,6 +629,7 @@ function refresh(){
    const fee=price.validity.valid?Number(price.value)*0.02/1.06:null;
    const margin=gross===null?null:gross/exPrice;
    const actual=[gross,creator,fee].includes(null)?null:(gross-creator-fee)/exPrice;
+   row.filteredMargin=actual;
    const values=[null,null,margin,gross,creator,null,fee,actual];
    row.outputs.forEach((cell,i)=>{
     const value=values[i];
@@ -609,6 +637,7 @@ function refresh(){
     cell.classList.toggle('neg',value!==null&&value<0);
    });
   }
+  filterLiveRows();
   return;
  }
  const paid=active==='paid';
@@ -651,6 +680,7 @@ function refresh(){
  });
  result?.details.forEach((detail,index)=>{
   const [row]=eligible[index];
+  row.filteredMargin=detail.exSales>0?detail.operating/detail.exSales:null;
   const values=[detail.sales,detail.exSales,detail.rate,detail.gross,detail.creator,detail.ads,row.otherFeeCell?detail.platformFee:detail.fees,detail.operating];
   values.forEach((value,i)=>{
    const cell=row.outputs[i];cell.textContent=i===2?pct(value):currency.format(value);cell.classList.toggle('neg',value<0);
@@ -673,6 +703,7 @@ function refresh(){
   const button=element('button',item,groups[id][0]);
   button.onclick=()=>{
    filter.value=id;
+   by('live-search').value='';by('live-profit-filter').value='';
    refresh();
    const row=rowViews.find(r=>r.g===id&&(!valid(r.inputs[0])||!valid(groupFields[id])))??rowViews.find(r=>r.g===id);
    row.tr.scrollIntoView({block:'nearest'});
@@ -682,6 +713,7 @@ function refresh(){
   element('span',item,' SKU 合计 '+pct(audit.total)+(audit.missing?'，待补 '+audit.missing+' 行':'')+(!valid(groupFields[id])?'，SPU 占比待补':''));
  }
  if(!list.children.length)list.remove();
+ filterLiveRows();
 
 }
 const modules={
@@ -748,6 +780,7 @@ function alignLiveFields(stored,current){
 function switchModule(key){
  remember();active=key;
  document.querySelectorAll('nav button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.module===key)));
+ by('live-search').value='';by('live-profit-filter').value='';
  by('daily').hidden=key!=='daily';
  by('live').hidden=key==='daily'||key==='unit';
  by('unit-profit').hidden=key!=='unit';
@@ -824,7 +857,8 @@ function copyDedicatedProducts(){
 by('copy-dedicated').onclick=copyDedicatedProducts;
 document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>switchModule(button.dataset.module));
 by('live').addEventListener('input',()=>{remember();refresh()});
-filter.addEventListener('change',refresh);
+filter.addEventListener('change',filterLiveRows);
+for(const id of ['live-search','live-profit-filter','live-profit-target'])by(id).addEventListener('input',filterLiveRows);
 function costPicker(cell,input,rowId,originalName,selections,onApply){
  const panel=element('details',cell);
  panel.className='mixed-cost-picker';
@@ -1038,7 +1072,7 @@ async function exportLongImage(records,title,includeOverview){
   return {headingLines,bands,heights,height:32+headingLines.length*30+heights.reduce((a,b)=>a+b,0)};
  };
  const cards=rows.map((row,i)=>measure(headers.map((label,j)=>[label,row[j]]),title.includes('无GMV')?(row[headers.indexOf('组合名称')]||'单套测算'):row.slice(0,2).filter(Boolean).join(' · ')||'组合 '+(i+1)));
- const overview=metrics.length?measure(metrics,'测算汇总'):null;
+ const overview=metrics.length?measure(metrics,'整场测算汇总'):null;
  const headerHeight=126+(overview?overview.height+14:0);
  const sheets=[[]];
  let height=headerHeight;
